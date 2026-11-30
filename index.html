@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>資料助秘積木工具</title>
+  <meta name="description" content="線上版積木式資料處理工具：資料表、MariaDB 查詢、發票紀錄、遊戲與眼動鼠、ESP32-S3 開發">
+  <meta name="theme-color" content="#2563eb">
+  <!-- 網址列小圖示 -->
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <!-- 建立捷徑 / 安裝為 App -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="資料助秘">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/favicon.svg" alt="" width="28" height="28">
+      <span>資料助秘積木工具</span>
+    </div>
+    <div class="actions">
+      <button id="btnRun" class="primary" title="執行積木程式">▶ 執行</button>
+      <button id="btnStop" class="danger" title="停止執行">⏹ 停止</button>
+      <span class="divider"></span>
+      <select id="examples" title="載入範例">
+        <option value="">📚 範例…</option>
+      </select>
+      <button id="btnNew" title="新專案">🆕 新專案</button>
+      <button id="btnOpen" title="開啟專案檔">📂 開啟</button>
+      <button id="btnSave" title="下載專案檔">💾 儲存</button>
+      <span class="divider"></span>
+      <button id="btnSerial" title="用 USB 連接 ESP32-S3（Chrome / Edge）">🔌 連接 ESP32</button>
+      <button id="btnInstall" hidden title="在桌面或主畫面建立捷徑">📌 建立捷徑</button>
+      <a class="help" href="https://github.com/achir1015/zms-data-assistant-blocks#readme" target="_blank" rel="noopener" title="使用說明">❓ 說明</a>
+    </div>
+    <input type="file" id="fileOpen" accept=".json,application/json" hidden>
+    <input type="file" id="fileCsv" accept=".csv,text/csv" multiple hidden>
+  </header>
+
+  <main class="layout">
+    <section id="blocklyDiv" aria-label="積木編輯區"></section>
+
+    <aside class="panel">
+      <nav class="tabs">
+        <button class="tab active" data-tab="stage">🎮 舞台</button>
+        <button class="tab" data-tab="tables">📊 資料表</button>
+        <button class="tab" data-tab="log">📝 輸出</button>
+        <button class="tab" data-tab="code">🧩 程式碼</button>
+      </nav>
+
+      <div class="pane active" id="pane-stage">
+        <canvas id="stage" width="480" height="360"></canvas>
+        <p class="hint">舞台座標與 Scratch 相同：中心 (0,0)，x：-240～240，y：-180～180。紅色圓圈是注視點（眼動鼠）。</p>
+      </div>
+
+      <div class="pane" id="pane-tables">
+        <div class="pane-tools">
+          <button id="btnImportCsv">📥 匯入 CSV</button>
+          <button id="btnClearTables">🧹 清除</button>
+        </div>
+        <div id="tables"></div>
+      </div>
+
+      <div class="pane" id="pane-log">
+        <div class="pane-tools"><button id="btnClearLog">🧹 清除紀錄</button></div>
+        <div id="log"></div>
+      </div>
+
+      <div class="pane" id="pane-code">
+        <div class="pane-tools"><button id="btnCopyCode">📋 複製</button></div>
+        <pre id="code"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 第三方函式庫（已放在專案內，可離線使用） -->
+  <script src="vendor/blockly/blockly_compressed.js"></script>
+  <script src="vendor/blockly/blocks_compressed.js"></script>
+  <script src="vendor/blockly/javascript_compressed.js"></script>
+  <script src="vendor/blockly/msg/zh-hant.js"></script>
+  <!-- 多行文字欄位外掛（Blockly 11 之後改為外掛） -->
+  <script>window['Blockly.JavaScript'] = window.javascript;</script>
+  <script src="vendor/blockly-plugins/field-multilineinput.js"></script>
+  <script>if (window.registerFieldMultilineInput) registerFieldMultilineInput();</script>
+  <script src="vendor/alasql/alasql.min.js"></script>
+
+  <!-- 領域模型 -->
+  <script src="js/domain/DataTable.js"></script>
+  <script src="js/domain/Invoice.js"></script>
+  <script src="js/domain/Stage.js"></script>
+  <!-- 外部連接層 -->
+  <script src="js/adapters/DatabaseGateway.js"></script>
+  <script src="js/adapters/SerialDevice.js"></script>
+  <script src="js/adapters/GazeTracker.js"></script>
+  <!-- 執行環境 -->
+  <script src="js/runtime/Runtime.js"></script>
+  <!-- 積木定義 -->
+  <script src="js/blocks/BlockKit.js"></script>
+  <script src="js/blocks/coreBlocks.js"></script>
+  <script src="js/blocks/tableBlocks.js"></script>
+  <script src="js/blocks/databaseBlocks.js"></script>
+  <script src="js/blocks/invoiceBlocks.js"></script>
+  <script src="js/blocks/stageBlocks.js"></script>
+  <script src="js/blocks/esp32Blocks.js"></script>
+  <!-- 介面 -->
+  <script src="js/ui/examples.js"></script>
+  <script src="js/ui/app.js"></script>
+</body>
+</html>

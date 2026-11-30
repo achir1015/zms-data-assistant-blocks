@@ -1,0 +1,12 @@
+{
+  "name": "data-assistant-blocks-api",
+  "version": "1.0.0",
+  "description": "資料助秘積木工具的 MariaDB 後端 API 範例",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "express": "^4.21.0",
+    "mariadb": "^3.4.0"
+  }
+}
