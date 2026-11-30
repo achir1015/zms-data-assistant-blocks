@@ -1,64 +1,120 @@
-# 資料助秘積木工具
+<p align="center">
+  <img src="icons/icon-192.png" width="96" alt="資料助秘積木工具圖示">
+</p>
 
-以 Scratch 式積木（Google Blockly）為基礎的**線上版資料處理工具**，全部繁體中文介面，打開網頁就能用，也能「建立捷徑」安裝到桌面或手機主畫面。
+<h1 align="center">資料助秘積木工具</h1>
 
-🔗 線上版：<https://achir1015.github.io/zms-data-assistant-blocks/>
+<p align="center">
+  用「拖拉積木」的方式處理資料、查資料庫、開發票、做小遊戲、控制 ESP32-S3<br>
+  不用安裝，打開網頁就能用。全部繁體中文。
+</p>
 
-## 可以做什麼
+<p align="center">
+  🔗 <b>線上版：<a href="https://achir1015.github.io/zms-data-assistant-blocks/">https://achir1015.github.io/zms-data-assistant-blocks/</a></b>
+</p>
 
-| 分類 | 用途 | 範例 |
+---
+
+![資料表分析畫面](docs/screenshots/table.png)
+
+## 📖 這是什麼？
+
+**資料助秘積木工具**是以 Scratch 式積木（Google Blockly）為基礎的線上工具。
+
+打個比方：寫程式就像煮菜。傳統寫程式要自己背食譜、記火候；這個工具則像**樂高積木**，每一塊積木就是一個步驟，例如「篩選資料」、「查詢資料庫」、「開一張發票」，把積木一塊塊接起來，程式就完成了。
+
+它適合：
+
+- 想用 SQL、CSV 整理營業資料，但不想寫一大堆程式碼的人
+- 想快速做出遊戲或**眼動鼠**輔具原型的人
+- 想用電腦控制 **ESP32-S3** 開發板的人
+- 教學：學生可以從積木慢慢看懂背後的 JavaScript
+
+## ✨ 功能一覽
+
+| 分類 | 可以做什麼 | 內建範例 |
 |---|---|---|
-| 📊 資料表 | 像試算表一樣處理 CSV：篩選、排序、分組加總、統計、下載 | 銷售資料分析 |
-| 🗄️ 資料庫 | 寫 SQL 查詢。可用瀏覽器內的「模擬資料庫」練習，或連到自己的 MariaDB 後端 API | 資料庫 SQL 查詢 |
-| 🧾 發票 | 開立發票、自動算未稅／稅額／總計、檢查發票號碼與統一編號、存入發票簿 | 發票開立與統計 |
-| 🎮 遊戲舞台 | Scratch 式舞台（中心 0,0），角色用 emoji，支援鍵盤、滑鼠、碰撞、分數 | 接蘋果遊戲 |
-| 👁️ 眼動鼠 | 注視點、「停留點擊」（看著目標夠久就觸發），支援眼動鼠硬體或網路攝影機（實驗） | 眼動鼠停留點擊 |
-| 🔌 ESP32-S3 | 透過 USB（Web Serial）一行一指令控制板子：LED、腳位、類比讀取 | ESP32-S3 LED 閃爍 |
+| 📊 **資料表** | 像試算表一樣處理 CSV：新增、篩選、排序、分組加總、統計（總和／平均／最大／最小）、逐列處理、下載 CSV（Excel 開啟不亂碼） | 銷售資料分析 |
+| 🗄️ **資料庫** | 寫 SQL 查詢與新增資料。可用瀏覽器內的「模擬資料庫」練習，也能連到自己的 **MariaDB** | 資料庫 SQL 查詢 |
+| 🧾 **發票** | 開立發票、加品項，自動算**未稅、稅額（5%）、總計**；檢查**發票號碼**格式與**統一編號**檢查碼；存入發票簿 | 發票開立與統計 |
+| 🎮 **遊戲舞台** | Scratch 式舞台，角色用 emoji，支援鍵盤、滑鼠、碰撞判斷、分數 | 接蘋果遊戲 |
+| 👁️ **眼動鼠** | 讀取注視點、**停留點擊**（盯著目標一段時間就算點擊），支援眼動鼠硬體或網路攝影機（實驗） | 眼動鼠停留點擊 |
+| 🔌 **ESP32-S3** | 用 USB（Web Serial）控制開發板：LED 開關、腳位高低、讀取類比數值 | ESP32-S3 LED 閃爍 |
+| 🧩 **基本積木** | 邏輯、迴圈、數學、文字、清單、變數、函式、等待、重複執行 | — |
 
-## 使用方式
+另外還有：
 
-1. 打開線上版網址（建議電腦版 Chrome 或 Edge）。
-2. 上方「📚 範例…」選一個範例，按「▶ 執行」。
-3. 從左側分類拖拉積木到中間，組合成自己的程式。
-4. 右側頁籤：🎮 舞台、📊 資料表、📝 輸出、🧩 程式碼（看積木翻譯成的 JavaScript）。
-5. 積木會自動存在這台電腦的瀏覽器裡；要帶到別台電腦，用「💾 儲存」下載專案檔，再用「📂 開啟」。
-6. 網址列右側出現安裝圖示，或上方出現「📌 建立捷徑」時，點下去就能安裝成桌面 App。
+- 📌 **建立捷徑**：網址列有小圖示，Chrome／Edge 可以安裝成桌面 App，手機可以加到主畫面，**沒有網路也能開**
+- 💾 **自動儲存**：積木會自動存在瀏覽器裡，下次打開還在；也可以「儲存」成專案檔帶到別台電腦
+- 🧩 **看程式碼**：右側「程式碼」頁籤可以看到積木翻譯成的 JavaScript，很適合學習
 
-## 程式架構（領域建模）
+## 🖼️ 畫面截圖
 
-比喻：把整個工具想成一間「資料小餐廳」——
+| 發票開立與統計 | 接蘋果遊戲 |
+|---|---|
+| ![發票](docs/screenshots/invoice.png) | ![遊戲](docs/screenshots/game.png) |
 
-- **領域模型 `js/domain/`**：餐廳裡的「東西」本身，懂得自己的規則。
-  - `DataTable` 資料表（像一張工作表，所有操作都回傳新表）
-  - `Invoice` / `InvoiceBook` 發票與發票簿（會自己算稅、驗證統編）
-  - `Stage` / `Sprite` 舞台與角色
-- **連接層 `js/adapters/`**：負責跟外面世界打交道的「服務生」。
-  - `DatabaseGateway`：`DemoGateway`（瀏覽器內 AlaSQL）與 `HttpApiGateway`（呼叫您的後端），介面相同可互換
-  - `SerialDevice`：Web Serial 連 ESP32-S3
-  - `GazeTracker`：注視點來源（滑鼠／眼動鼠硬體、WebGazer 攝影機）
-- **積木 `js/blocks/`**：菜單。每塊積木只負責「點菜」，翻譯成呼叫領域物件的程式碼。
-- **執行環境 `js/runtime/Runtime.js`**：導演。執行翻譯好的程式、提供 `ctx` 助手、處理停止。
-- **介面 `js/ui/`**：店面。工具列、右側面板、範例、自動儲存。
+| 眼動鼠停留點擊 |
+|---|
+| ![眼動鼠](docs/screenshots/gaze.png) |
 
-## 連接真正的 MariaDB
+## 🚀 快速開始
 
-瀏覽器**不能直接連 MariaDB**（MariaDB 用 TCP 3306 專用協定，而且帳密不能放在網頁裡）。
-所以需要一個「後端 API」當中間人，本專案提供兩種範例：
+1. 打開[線上版](https://achir1015.github.io/zms-data-assistant-blocks/)（建議使用**電腦版 Chrome 或 Edge**）。
+2. 點上方「📚 範例…」，挑一個範例。
+3. 按綠色的「▶ 執行」。
+4. 從左邊分類拖拉積木到中間，改成你想要的樣子，再執行一次。
 
-### 方案 A：Node.js（自己的電腦／NAS／雲端主機）
+### 畫面配置
+
+| 位置 | 內容 |
+|---|---|
+| 上方工具列 | ▶ 執行、⏹ 停止、📚 範例、🆕 新專案、📂 開啟、💾 儲存、🔌 連接 ESP32、📌 建立捷徑 |
+| 左側 | 積木分類 |
+| 中間 | 積木編輯區（拖拉積木的地方） |
+| 右側面板 | 🎮 舞台｜📊 資料表｜📝 輸出｜🧩 程式碼 |
+
+### 小技巧
+
+- **匯入自己的 CSV**：到右側「📊 資料表」頁籤按「📥 匯入 CSV」，再用積木「匯入的 CSV 檔 [檔名]」取用。
+- **新增一列資料**：格式是 `欄位=值, 欄位=值`，例如 `品名=奶茶, 金額=70`。
+- **停止程式**：遊戲類的「重複執行」會一直跑，按「⏹ 停止」即可。
+- **舞台座標**：與 Scratch 相同，中心是 (0, 0)，x 範圍 -240～240，y 範圍 -180～180。
+
+## 🗄️ 連接真正的 MariaDB
+
+### 為什麼需要「後端 API」？
+
+比喻：積木網頁像**點餐的客人**，MariaDB 像**廚房**。客人不能自己走進廚房，必須透過**櫃台服務生**（後端 API）幫忙點菜、端菜。原因有兩個：
+
+1. 瀏覽器只能說 HTTP，而 MariaDB 說的是另一種語言（TCP 3306 專用協定）。
+2. 資料庫的帳號密碼如果放在網頁裡，等於**把金庫鑰匙貼在大門上**。
+
+所以本專案設計了可替換的「資料庫連接層」：
+
+```
+積木 ──► DatabaseConnection ──┬─► DemoGateway（模擬資料庫，瀏覽器內練習用）
+                              └─► HttpApiGateway ──► 您的後端 API ──► MariaDB
+```
+
+換廚房時只要換服務生，**積木完全不用改**。在模擬資料庫寫好的 SQL，接上真的 MariaDB 也能直接用（範例資料表結構相同）。
+
+### 方案 A：Node.js 後端（自己的電腦／NAS／雲端主機）
 
 ```bash
 cd server/node
 npm install
-cp .env.example .env    # 修改資料庫帳密、通行碼、允許的網址
-node --env-file=.env server.js
+cp .env.example .env             # 修改資料庫帳密、通行碼、允許的網址
+node --env-file=.env server.js   # Node.js 20.6 以上
 ```
 
-`server/node/schema.sql` 是範例資料表（與網頁內模擬資料庫相同結構）。
+- `server/node/schema.sql`：範例資料庫（customers 客戶、sales 銷貨、invoices 發票）
+- 預設為**唯讀模式**，只允許 `SELECT`
 
-### 方案 B：Google Apps Script（免架伺服器）
+### 方案 B：Google Apps Script（不用架伺服器）
 
-照 `server/gas/Code.gs` 開頭的步驟部署成網頁應用程式，用 Apps Script 內建的 JDBC 連 MariaDB。
+依照 `server/gas/Code.gs` 檔案開頭的步驟，部署成「網頁應用程式」，用 Apps Script 內建的 JDBC 連線 MariaDB。
+（MariaDB 需要能從網際網路連線，並允許 Google 的 IP 範圍。）
 
 ### 在積木中使用
 
@@ -67,27 +123,156 @@ node --env-file=.env server.js
 顯示資料表 ( SQL 查詢 [SELECT * FROM sales WHERE price > ?] 參數 [50] )
 ```
 
-安全建議：後端預設「唯讀模式」只允許 SELECT；請建立只有 SELECT 權限的資料庫帳號；SQL 參數一律用 `?`，不要用文字串接。
+### API 規格
 
-API 協定：`POST`，內容為純文字 JSON `{"sql": "...", "params": [...], "token": "..."}`，回應 `{"ok": true, "rows": [...]}`。
+| 項目 | 內容 |
+|---|---|
+| 方法 | `POST` |
+| 內容 | 純文字 JSON：`{"sql": "...", "params": [...], "token": "..."}` |
+| 成功回應 | `{"ok": true, "rows": [ {...}, {...} ]}` |
+| 失敗回應 | `{"ok": false, "error": "錯誤訊息"}` |
 
-## ESP32-S3
+> 使用 `text/plain` 送出，可以避開瀏覽器的 CORS 預檢，Google Apps Script 也能直接接收。
 
-1. 用 Arduino IDE 燒錄 `firmware/esp32s3/DataAssistantSerial/DataAssistantSerial.ino`（開發板選 ESP32S3 Dev Module）。
-2. 用 USB 線接上電腦，在網頁按「🔌 連接 ESP32」選擇裝置（只支援電腦版 Chrome／Edge）。
-3. 使用「ESP32-S3」分類的積木。指令協定：`PING`、`LED:1`、`PIN:2:1`、`ADC:1`，每行一個指令。
+### 🔒 安全建議
 
-## 本機開發
+- 建立**只有 SELECT 權限**的資料庫帳號給 API 使用
+- SQL 的參數一律用 `?` 傳入，**不要用文字串接**（防止 SQL 注入）
+- `.env` 檔案**不要**上傳到 GitHub（已列在 `.gitignore`）
+- `ALLOW_ORIGIN` 只填自己的網址
+
+## 🔌 ESP32-S3 開發
+
+1. 用 Arduino IDE 開啟 `firmware/esp32s3/DataAssistantSerial/DataAssistantSerial.ino`
+2. 開發板選 **ESP32S3 Dev Module**；若使用板子的原生 USB 孔，請把 **USB CDC On Boot** 設為 Enabled
+3. 燒錄後用 USB 線接上電腦
+4. 在網頁按「🔌 連接 ESP32」，選擇裝置（需電腦版 Chrome／Edge）
+5. 使用「ESP32-S3」分類的積木
+
+### 指令協定（一行一個指令，像對講機一問一答）
+
+| 網頁送出 | ESP32 回覆 | 說明 |
+|---|---|---|
+| `PING` | `PONG` | 測試連線 |
+| `LED:1` / `LED:0` | `OK` | 開／關板載 LED |
+| `PIN:2:1` | `OK` | 把 GPIO 2 設為高電位 |
+| `ADC:1` | `0`～`4095` | 讀取 GPIO 1 的類比數值 |
+
+想加新功能？在韌體的 `handleCommand()` 加一個指令，再在 `js/blocks/esp32Blocks.js` 加一塊積木即可。
+
+## 👁️ 眼動鼠說明
+
+- **滑鼠／眼動鼠硬體（預設）**：大部分眼動儀、頭控滑鼠都會直接移動系統游標，所以注視點就是游標位置，免設定。
+- **網路攝影機（實驗）**：使用 WebGazer.js 以鏡頭估計視線，需要同意開啟攝影機，並先看著游標點擊畫面幾次做校正。
+- **停留點擊**：積木「注視角色 [按鈕] 超過 [1.5] 秒？」，舞台上會出現藍色進度圈，滿一圈就觸發。
+
+## 🏗️ 程式架構（領域建模）
+
+把整個工具想成一間「資料小餐廳」：
+
+| 層 | 資料夾 | 比喻 | 內容 |
+|---|---|---|---|
+| 領域模型 | `js/domain/` | 餐廳裡的**東西本身**，懂得自己的規則 | `DataTable` 資料表、`Invoice`／`InvoiceBook` 發票與發票簿、`Stage`／`Sprite` 舞台與角色 |
+| 連接層 | `js/adapters/` | 跟外面打交道的**服務生** | `DatabaseGateway` 資料庫、`SerialDevice` ESP32、`GazeTracker` 注視點 |
+| 積木 | `js/blocks/` | **菜單** | 每塊積木只負責「點菜」，翻譯成呼叫領域物件的程式碼 |
+| 執行環境 | `js/runtime/` | **導演** | 執行翻譯好的程式、提供 `ctx` 助手、處理停止 |
+| 介面 | `js/ui/` | **店面** | 工具列、右側面板、範例、自動儲存、建立捷徑 |
+
+### 資料夾結構
+
+```
+zms-data-assistant-blocks/
+├── index.html                 # 主畫面
+├── manifest.webmanifest       # 建立捷徑（PWA）設定
+├── sw.js                      # 離線快取
+├── favicon.ico
+├── css/app.css
+├── icons/                     # 網址列與捷徑圖示
+├── js/
+│   ├── domain/                # 領域模型：資料表、發票、舞台
+│   ├── adapters/              # 連接層：資料庫、ESP32、注視點
+│   ├── runtime/Runtime.js     # 執行環境
+│   ├── blocks/                # 積木定義（每個分類一個檔案）
+│   └── ui/                    # 介面與範例
+├── server/
+│   ├── node/                  # MariaDB 後端（Node.js）
+│   └── gas/                   # MariaDB 後端（Google Apps Script）
+├── firmware/esp32s3/          # ESP32-S3 Arduino 韌體
+├── vendor/                    # 第三方函式庫（Blockly、AlaSQL）
+└── docs/screenshots/          # README 截圖
+```
+
+### 如何新增一塊積木？
+
+以「資料表 → 取最後 N 列」為例。先在 `js/domain/DataTable.js` 加上領域方法：
+
+```js
+/** 取最後 N 列 */
+tail(n) {
+  const t = this.clone();
+  t.rows = t.rows.slice(-Math.max(0, Number(n) || 0));
+  return t;
+}
+```
+
+再到 `js/blocks/tableBlocks.js` 加上積木：
+
+```js
+K.define('資料表', 'table_tail', {
+  message0: '%1 的最後 %2 列',
+  args0: [
+    { type: 'input_value', name: 'T', check: 'DataTable' },
+    { type: 'input_value', name: 'N', check: 'Number' },
+  ],
+  inputsInline: true, output: 'DataTable', colour: '#0ea5e9',
+}, (b) => [`ctx.table(${K.val(b, 'T', 'null')}).tail(${K.val(b, 'N', '5')})`, K.Order.FUNCTION_CALL],
+{ N: { num: 5 } });
+```
+
+重點是：**規則放在領域模型，積木只負責呼叫**。
+
+## 💻 本機開發
 
 純靜態網站，不需要編譯：
 
 ```bash
+git clone https://github.com/achir1015/zms-data-assistant-blocks.git
+cd zms-data-assistant-blocks
 python3 -m http.server 8000
 # 打開 http://localhost:8000
 ```
 
-## 第三方授權
+> 修改後如果瀏覽器還是顯示舊版，那是離線快取造成的：把 `sw.js` 裡的 `CACHE = 'dab-v1'` 版本號加 1。
 
-- [Blockly](https://github.com/google/blockly)（Apache-2.0）與 @blockly/field-multilineinput（Apache-2.0）
-- [AlaSQL](https://github.com/AlaSQL/alasql)（MIT）
-- [WebGazer.js](https://webgazer.cs.brown.edu/)（GPL-3.0，僅在選用攝影機注視點時從官方網址動態載入，未包含在本專案）
+## 🌐 部署到 GitHub Pages
+
+到 repo 的 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選 `main`、資料夾 `/ (root)`，按 Save，約 1～2 分鐘後就能從線上網址開啟。
+
+## ❓ 常見問題
+
+**Q：「連接 ESP32」按了沒反應？**
+A：Web Serial 只支援電腦版 Chrome／Edge，且網址必須是 https 或 localhost。也請確認 USB 線可以傳資料，不是只能充電的線。
+
+**Q：資料會上傳到哪裡嗎？**
+A：不會。資料表、發票簿、積木都只存在您自己電腦的瀏覽器裡。只有在連線到您自己的後端 API 時，SQL 才會送到您的伺服器。
+
+**Q：模擬資料庫的資料重新整理後不見了？**
+A：模擬資料庫是練習用的，每次重新整理都會恢復成範例資料。要長期保存請接 MariaDB，或用「下載 CSV」。
+
+**Q：模擬資料庫可以用中文表名嗎？**
+A：模擬資料庫（AlaSQL）不支援中文表名與欄位名，所以範例使用英文（customers、sales），這也符合一般 MariaDB 的命名習慣。
+
+## 🗺️ 未來規劃
+
+- [ ] 更多資料庫積木：新增／修改資料的表單、交易（transaction）
+- [ ] 發票：匯出報表、圖表
+- [ ] 圖表積木（長條圖、折線圖）
+- [ ] ESP32-S3：Wi-Fi／藍牙連線、感測器積木（溫濕度、超音波）
+- [ ] 眼動鼠：虛擬鍵盤、校正精靈
+- [ ] 整合 Scratch MCP，讓 AI 協助組積木
+
+## 📜 第三方授權
+
+- [Blockly](https://github.com/google/blockly)、[@blockly/field-multilineinput](https://www.npmjs.com/package/@blockly/field-multilineinput)：Apache-2.0
+- [AlaSQL](https://github.com/AlaSQL/alasql)：MIT
+- [WebGazer.js](https://webgazer.cs.brown.edu/)：GPL-3.0（只有在選擇「網路攝影機」注視點時才從官方網址動態載入，未包含在本專案內）
