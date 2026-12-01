@@ -1,7 +1,7 @@
 """程式設定與資料夾位置。
 
 * 開發時：資料放在專案下 data/
-* 安裝版：Windows %LOCALAPPDATA%\\ZMSFlipbook、macOS ~/Library/Application Support/ZMSFlipbook
+* 安裝版：Windows %LOCALAPPDATA%\\ZMSBlocks、macOS ~/Library/Application Support/ZMSBlocks
   （程式更新、解除安裝都不會動到資料）
 """
 import json

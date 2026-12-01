@@ -23,6 +23,18 @@ https://github.com/user-attachments/assets/f794af4c-8d40-421c-a017-61648aec159a
 
 ![資料表分析畫面](docs/screenshots/table.png)
 
+## 📥 下載安裝
+
+| 平台 | 下載 |
+|---|---|
+| 🌐 線上版（不用安裝） | <https://achir1015.github.io/zms-data-assistant-blocks/> |
+| 🪟 Windows 11 | [ZMSBlocks-Setup-1.0.0.exe](https://github.com/achir1015/zms-data-assistant-blocks/releases/latest) |
+| 🍎 macOS（Apple 公證） | [ZMSBlocks-1.0.0-mac.dmg](https://github.com/achir1015/zms-data-assistant-blocks/releases/latest) |
+| 📱 iPhone／iPad | 用 Safari 開 [線上安裝頁](https://achir1015.github.io/zms-data-assistant-blocks/ios/)（限已登記的裝置） |
+| 🤖 Android | [ZMSBlocks-1.0.0-android.apk](https://github.com/achir1015/zms-data-assistant-blocks/releases/latest) |
+
+電腦版內建 MariaDB 與使用者權限；手機版和線上版是同一份網頁，不用網路也能用（資料存在手機裡）。
+
 ## 📖 這是什麼？
 
 **資料助秘積木工具**是以 Scratch 式積木（Google Blockly）為基礎的線上工具。
