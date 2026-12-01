@@ -372,7 +372,7 @@
       ? '用 Safari 打開這個網頁，按下方的「分享」按鈕（方框加箭頭），再選「加入主畫面」，桌面就會出現資料助秘積木的小圖示。'
       : '用 Chrome 或 Edge 打開這個網頁，按網址列右邊的「安裝」小圖示（或選單 →「安裝資料助秘積木工具」／「建立捷徑」），桌面就會出現小圖示，之後沒有網路也能開。', '📌 建立捷徑');
   };
-  if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) $('#btnInstall').hidden = true;
+  if ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || P.mobileApp) $('#btnInstall').hidden = true;
 
   $('#btnMore').onclick = (e) => UI.menu(e.currentTarget, [
     { text: '🔊 語音教學', run: () => Guide.menu() },
@@ -381,13 +381,27 @@
     null,
     { text: 'ℹ 關於', run: about },
   ]);
-  function openUrl(url) {
-    if (P.desktop) P.api('native', { what: 'open_url', url }).catch(() => window.open(url, '_blank'));
-    else window.open(url, '_blank', 'noopener');
+  const openUrl = (url) => P.openUrl(url);
+  const PAGES = 'https://achir1015.github.io/zms-data-assistant-blocks/';
+  const REPO_API = 'https://api.github.com/repos/achir1015/zms-data-assistant-blocks/releases/latest';
+  const vnum = (v) => String(v).replace(/^v/i, '').split('.').map((x) => +x || 0).reduce((t, x) => t * 1000 + x, 0);
+
+  /** 手機 App：網頁打包在 App 裡，要比對 GitHub 發佈頁有沒有新的 .ipa／.apk */
+  async function checkUpdateApp(silent) {
+    const cur = P.android ? (window.ZMSAndroid.getVersion ? window.ZMSAndroid.getVersion() : DAB_VERSION) : (window.ZMSIOS.version || DAB_VERSION);
+    try {
+      const rel = await (await fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json' } })).json();
+      const asset = (rel.assets || []).find((a) => (P.android ? /-android\.apk$/ : /-ios\.ipa$/).test(a.name));
+      const ver = String(rel.tag_name || '').replace(/^v/i, '');
+      if (!asset || vnum(ver) <= vnum(cur)) { if (silent !== true) UI.alert(`您使用的是最新版本 ${cur}。`, '🔄 檢查更新'); return; }
+      const ok = await UI.confirm(`有新版本 ${ver}（目前 ${cur}）。` + (P.android ? '要下載安裝嗎？下載完成後點通知列的檔案安裝。' : '要打開安裝頁嗎？在安裝頁按「安裝」就會更新，積木會保留。'), P.android ? '下載新版' : '打開安裝頁', '🔄 有新版本');
+      if (ok) openUrl(P.android ? asset.browser_download_url : PAGES + 'ios/');
+    } catch (e) { if (silent !== true) UI.alert('目前無法連線檢查更新（可能沒有網路）。', '🔄 檢查更新'); }
   }
 
   async function checkUpdate(silent) {
     if (P.desktop) { Desktop.checkUpdate(silent === true); return; }
+    if (P.mobileApp) { checkUpdateApp(silent); return; }
     // 線上版：比對網站上的 version.json，有新版就重新整理（離線快取也會換成新版）
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -408,7 +422,7 @@
       title: 'ℹ 關於資料助秘積木工具', width: '500px',
       body: h('div', { class: 'about' },
         h('img', { src: 'icons/icon-192.png', width: 88, height: 88, alt: '' }),
-        h('h3', {}, '資料助秘積木工具 ' + DAB_VERSION + (P.desktop ? '（電腦版）' : '（線上版）')),
+        h('h3', {}, '資料助秘積木工具 ' + DAB_VERSION + (P.desktop ? '（電腦版）' : P.ios ? '（iPhone／iPad 版）' : P.android ? '（Android 版）' : '（線上版）')),
         h('p', {}, '用「拖拉積木」的方式處理資料、查資料庫、開發票、做小遊戲、控制 ESP32-S3。'),
         h('p', {}, '開發：吳玉柱 先生 與 Claude AI Opus 5.5'),
         h('p', { class: 'hint' }, '第三方元件：Blockly（Apache-2.0）、AlaSQL（MIT）、MariaDB（GPL-2.0，電腦版內附）')),
@@ -416,9 +430,22 @@
     });
   }
 
-  if ('serviceWorker' in navigator && !P.desktop && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && !P.desktop && !P.mobileApp && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { /* 離線功能非必要 */ });
   }
+
+  // Android 返回鍵：先關教學、對話框、選單、全螢幕，再回到舞台模式；都沒有就讓 App 處理（按兩次離開）
+  window.__zmsBack = function () {
+    if (document.querySelector('.guide-bubble')) { Guide.stop(); return true; }
+    const dlg = document.querySelector('.dlg-back');
+    if (dlg) { const x = dlg.querySelector('.dlg-x'); if (x) x.click(); else dlg.remove(); return true; }
+    const menu = document.querySelector('.pop-menu');
+    if (menu) { menu.remove(); return true; }
+    if (preview.full) { preview.exitFull(); return true; }
+    if (runtime.running) { runtime.stop(); return true; }
+    if (mode === 'device') { setMode('stage'); return true; }
+    return false;
+  };
 
   // 關閉或離開頁面：停止程式、鏡頭、序列埠（不要留下在背景跑的東西）
   window.addEventListener('pagehide', () => {
@@ -426,7 +453,8 @@
   });
 
   // ===== 13. 啟動 =====
-  $('#ver').textContent = 'v' + DAB_VERSION + (P.desktop ? '　電腦版' : '　線上版');
+  $('#ver').textContent = 'v' + DAB_VERSION + (P.desktop ? '　電腦版' : P.ios ? '　iPhone／iPad 版' : P.android ? '　Android 版' : '　線上版');
+  if (P.mobileApp) document.body.classList.add('mobile-app');
   async function start() {
     if (P.desktop) {
       await Desktop.start({ onLogin: afterLogin });       // 登入畫面（第一次使用：建立管理員）
@@ -438,7 +466,7 @@
   function afterLogin() {
     restoreWorkspace();
     if (!SerialDevice.supported && !P.desktop) $('#btnSerial').title = '此瀏覽器不支援 Web Serial，請用電腦版 Chrome / Edge';
-    $('#btnSerial').hidden = !P.can('DEV', 1);
+    $('#btnSerial').hidden = !P.can('DEV', 1) || (!P.desktop && !SerialDevice.supported);
     log('歡迎使用資料助秘積木工具！從左邊拖拉積木，按綠旗「▶ 執行」開始。', 'ok');
     Guide.autoStart();
   }

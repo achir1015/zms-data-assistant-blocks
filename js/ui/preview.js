@@ -140,12 +140,13 @@
     }
 
     async savePng(canvas, name) {
-      const data = canvas.toDataURL('image/png');
       if (Platform.desktop) {
-        const r = await Platform.api('save_file', { name, b64: data.split(',')[1] });
+        const r = await Platform.api('save_file', { name, b64: canvas.toDataURL('image/png').split(',')[1] });
         UI.toast('已儲存：' + r.path, 'ok');
       } else {
-        const a = document.createElement('a'); a.href = data; a.download = name; a.click();
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+        const p = await Platform.saveBlob(blob, name);
+        if (Platform.mobileApp) UI.toast('已儲存：' + p, 'ok');
       }
     }
 

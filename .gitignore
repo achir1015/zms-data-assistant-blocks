@@ -11,3 +11,14 @@ __pycache__/
 packaging/mariadb/
 assets/voice/manifest.json
 build-win.log
+apps/android/local.properties
+apps/android/*.jks
+apps/android/build/
+dist-android/
+dist-ios/
+build-mac/
+dist-mac/
+apps/ios/web/
+apps/ios/*.xcodeproj/
+apps/ios/build/
+packaging/mariadb-mac/

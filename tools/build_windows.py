@@ -36,15 +36,10 @@ def check_versions():
         raise SystemExit("版本號不一致：dab=%s js=%s version.json=%s sw.js=%s" % (APP_VERSION, js, vj, sw))
 
 
-def prepare():
-    check_versions()
-    if not os.path.isfile(os.path.join(HERE, "packaging", "mariadb", "bin", "mariadbd.exe")):
-        raise SystemExit("缺少 packaging/mariadb（MariaDB 10.11 的 bin 與 share 最小檔案，可從其他資料助秘系統複製）")
-    if not os.path.isfile(os.path.join(HERE, "packaging", "icon.ico")):
-        subprocess.run([PY, "tools/make_icon.py"], cwd=HERE, check=True, env=ENV)
+def make_site(site):
+    """把網頁（和線上版同一份）複製到 site 資料夾：電腦版打包、手機版 App 都用這份。"""
     if not os.path.isdir(os.path.join(HERE, "assets", "voice")):
         print("提醒：還沒有語音教學的真人語音（tools/make_voice.py），教學會只顯示文字")
-    site = os.path.join(HERE, "build", "site")
     shutil.rmtree(site, ignore_errors=True)
     os.makedirs(site)
     for item in SITE_ITEMS:
@@ -53,6 +48,16 @@ def prepare():
             shutil.copytree(src, os.path.join(site, item), ignore=shutil.ignore_patterns("manifest.json", "*.map"))
         elif os.path.isfile(src):
             shutil.copy2(src, site)
+    return site
+
+
+def prepare():
+    check_versions()
+    if not os.path.isfile(os.path.join(HERE, "packaging", "mariadb", "bin", "mariadbd.exe")):
+        raise SystemExit("缺少 packaging/mariadb（MariaDB 10.11 的 bin 與 share 最小檔案，可從其他資料助秘系統複製）")
+    if not os.path.isfile(os.path.join(HERE, "packaging", "icon.ico")):
+        subprocess.run([PY, "tools/make_icon.py"], cwd=HERE, check=True, env=ENV)
+    make_site(os.path.join(HERE, "build", "site"))
     v = APP_VERSION.split(".") + ["0"] * 4
     nums = ", ".join(v[:4])
     vi = f"""VSVersionInfo(ffi=FixedFileInfo(filevers=({nums}), prodvers=({nums})),

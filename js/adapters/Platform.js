@@ -57,19 +57,58 @@
     if (!P.can(func, lvl)) throw new Error(`您沒有「${what || func}」的權限，請洽系統管理員`);
   };
 
-  /** 下載文字檔：線上版用瀏覽器下載；電腦版存到「文件\資料助秘積木」並在檔案總管顯示 */
+  // 手機 App 外殼：iPhone／iPad（window.ZMSIOS，由 App 注入）、Android（window.ZMSAndroid）
+  P.ios = !!global.ZMSIOS;
+  P.android = !!global.ZMSAndroid;
+  P.mobileApp = P.ios || P.android;
+
+  /** 存檔（Blob）：Android App → 「下載/資料助秘積木」＋分享選單；iPhone／iPad App → 分享選單；網頁 → 瀏覽器下載 */
+  P.saveBlob = async (blob, filename) => {
+    if (P.android && global.ZMSAndroid.saveBegin) {
+      const A = global.ZMSAndroid;
+      const b = JSON.parse(A.saveBegin(filename, blob.type || 'application/octet-stream'));
+      if (b.status !== 'ok') throw new Error(b.message);
+      const CH = 3 * 256 * 1024;
+      for (let off = 0; off < blob.size; off += CH) {
+        const u8 = new Uint8Array(await blob.slice(off, off + CH).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+        const r = JSON.parse(A.saveChunk(b.id, btoa(bin)));
+        if (r.status !== 'ok') throw new Error(r.message);
+      }
+      const e = JSON.parse(A.saveEnd(b.id));
+      if (e.status !== 'ok') throw new Error(e.message);
+      return e.path;
+    }
+    if (P.ios) {
+      const r = await fetch('/__save?name=' + encodeURIComponent(filename), { method: 'POST', body: blob });
+      if (!r.ok) throw new Error('存檔失敗');
+      return filename + '（已開啟分享選單）';
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return filename;
+  };
+
+  /** 下載文字檔：電腦版存到「文件\資料助秘積木」並在檔案總管顯示；其他版本照 saveBlob */
   P.saveText = async (text, filename, mime = 'text/csv') => {
     if (P.desktop) {
       const r = await P.api('save_file', { name: filename, text });
       return r.path;
     }
     const bom = /csv/.test(mime) ? '﻿' : '';
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bom + text], { type: mime + ';charset=utf-8' }));
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    return filename;
+    return P.saveBlob(new Blob([bom + text], { type: mime + ';charset=utf-8' }), filename);
+  };
+
+  /** 開外部網址（手機 App 交給系統瀏覽器） */
+  P.openUrl = (url) => {
+    if (P.desktop) return P.api('native', { what: 'open_url', url }).catch(() => global.open(url, '_blank'));
+    if (P.android && global.ZMSAndroid.openUrl) return global.ZMSAndroid.openUrl(url);
+    if (P.ios && global.ZMSIOS.openUrl) return global.ZMSIOS.openUrl(url);
+    return global.open(url, '_blank', 'noopener');
   };
 
   /** 電腦版選檔 → [{name, text}]（線上版回傳 null，改用 <input type=file>） */

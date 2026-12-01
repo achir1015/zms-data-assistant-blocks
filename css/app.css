@@ -297,3 +297,13 @@ button.big { padding: 10px; font-size: 16px; }
 .pv-oledbox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: #1f2937; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .pv-oled { display: block; background: #000; image-rendering: pixelated; border: 6px solid #0b0f14; border-radius: 3px; }
 .pv-oledbox small { color: #cbd5e1; font-size: 12px; }
+
+/* 手機 App（iPhone／iPad／Android 外殼）：避開瀏海與底部橫條 */
+.mobile-app .topbar { padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+.mobile-app .panel { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 900px) {
+  .actions { gap: 4px; }
+  .actions button, .actions select { padding: 5px 8px; font-size: 13px; }
+  .divider { display: none; }
+  .pv { min-height: 220px; }
+}
