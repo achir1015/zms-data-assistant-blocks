@@ -121,6 +121,15 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
     // 網頁被系統回收時（記憶體不足）自動重新載入
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
 
+    // 剛開 App 時網頁可能還沒載入成功（第一次啟動較慢）→ 載入失敗就稍等再試（最多 20 次）
+    private var retries = 0
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
+        guard retries < 20 else { return }
+        retries += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { w.load(URLRequest(url: LocalServer.shared.url)) }
+    }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { retries = 0 }
+
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard let body = m.body as? [String: Any], let cmd = body["cmd"] as? String else { replyHandler(nil, "bad message"); return }
         let args = body["args"] as? [Any] ?? []
