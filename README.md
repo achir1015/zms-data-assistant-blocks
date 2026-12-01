@@ -1,6 +1,12 @@
 <p align="center">
   <img src="icons/icon-192.png" width="96" alt="資料助秘積木工具圖示">
 </p>
+<img width="800" height="480" alt="image" src="https://github.com/user-attachments/assets/5d8e38d5-8730-4cdb-9d82-e15d1da375ee" />
+說明
+
+
+https://github.com/user-attachments/assets/f794af4c-8d40-421c-a017-61648aec159a
+
 
 <h1 align="center">資料助秘積木工具</h1>
 
