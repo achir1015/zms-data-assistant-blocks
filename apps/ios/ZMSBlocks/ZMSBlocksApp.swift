@@ -26,14 +26,24 @@ struct ZMSBlocksApp: App {
 }
 
 struct WebContainer: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView { Web.shared.view }
-    func updateUIView(_ v: WKWebView, context: Context) {}
+    func makeUIView(context: Context) -> SafeWebView { Web.shared.view }
+    func updateUIView(_ v: SafeWebView, context: Context) {}
+}
+
+/// 把瀏海／動態島／底部橫條的安全區域直接告訴網頁（CSS 變數 --sa-top 等），旋轉時也會更新
+final class SafeWebView: WKWebView {
+    override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); pushSafeArea() }
+    override func didMoveToWindow() { super.didMoveToWindow(); pushSafeArea() }
+    func pushSafeArea() {
+        let i = window?.safeAreaInsets ?? safeAreaInsets
+        evaluateJavaScript("(function(s){s.setProperty('--sa-top','\(i.top)px');s.setProperty('--sa-bottom','\(i.bottom)px');s.setProperty('--sa-left','\(i.left)px');s.setProperty('--sa-right','\(i.right)px');})(document.documentElement.style)", completionHandler: nil)
+    }
 }
 
 /// 網頁與 App 之間的橋：網頁呼叫 window.webkit.messageHandlers.zms.postMessage({cmd, args})，回傳 Promise
 final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Web()
-    let view: WKWebView
+    let view: SafeWebView
 
     override init() {
         let cfg = WKWebViewConfiguration()
@@ -61,7 +71,7 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
                 } catch (e) { console.error(e); } }, 2500);
                 """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
-        view = WKWebView(frame: .zero, configuration: cfg)
+        view = SafeWebView(frame: .zero, configuration: cfg)
         super.init()
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "zms")
         view.navigationDelegate = self
@@ -128,7 +138,7 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
         retries += 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { w.load(URLRequest(url: LocalServer.shared.url)) }
     }
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { retries = 0 }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { retries = 0; view.pushSafeArea() }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard let body = m.body as? [String: Any], let cmd = body["cmd"] as? String else { replyHandler(nil, "bad message"); return }

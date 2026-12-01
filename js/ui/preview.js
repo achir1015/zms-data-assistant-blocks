@@ -124,7 +124,12 @@
       this.root.querySelector('#pv-export').disabled = !it.exportFn;
       this.renderChips();
       const c = this.chips.children[this.index];
-      if (c) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // 只左右捲動標籤列（scrollIntoView 會連整頁一起捲，手機上工具列會被推到瀏海後面）
+      if (c) {
+        const box = this.chips, l = c.offsetLeft - box.offsetLeft, r = l + c.offsetWidth;
+        if (l < box.scrollLeft) box.scrollLeft = l;
+        else if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth;
+      }
     }
 
     go(d) { if (this.items.length > 1) this.show((this.index + d + this.items.length) % this.items.length); }

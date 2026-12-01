@@ -455,6 +455,8 @@
   // ===== 13. 啟動 =====
   $('#ver').textContent = 'v' + DAB_VERSION + (P.desktop ? '　電腦版' : P.ios ? '　iPhone／iPad 版' : P.android ? '　Android 版' : '　線上版');
   if (P.mobileApp) document.body.classList.add('mobile-app');
+  // 整頁不該捲動（畫面固定，只有積木區與預覽區自己捲）：被程式捲走時拉回來，工具列才不會躲到瀏海後面
+  window.addEventListener('scroll', function () { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
   async function start() {
     if (P.desktop) {
       await Desktop.start({ onLogin: afterLogin });       // 登入畫面（第一次使用：建立管理員）

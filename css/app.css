@@ -285,8 +285,10 @@ button.big { padding: 10px; font-size: 16px; }
 /* ---------------- 手機／窄螢幕：上下排列 ---------------- */
 @media (max-width: 900px) {
   .layout { flex-direction: column; }
-  #blocklyDiv { height: 50vh; flex: none; }
-  .panel { width: 100% !important; flex: 1; border-left: none; border-top: 1px solid var(--line); }
+  .layout { min-height: 0; }
+  #blocklyDiv { height: 44vh; flex: none; }
+  /* 面板內容比剩下的空間高時，面板自己上下捲（不要整頁一起捲，工具列才不會被推走） */
+  .panel { width: 100% !important; flex: 1; min-height: 0; overflow-y: auto; border-left: none; border-top: 1px solid var(--line); }
   .splitter, .proj-name, .brand-text small, #pv-small, #pv-normal { display: none; }
   .brand-text b { font-size: 15px; }
   .form.two { grid-template-columns: 1fr; }
@@ -299,8 +301,9 @@ button.big { padding: 10px; font-size: 16px; }
 .pv-oledbox small { color: #cbd5e1; font-size: 12px; }
 
 /* 手機 App（iPhone／iPad／Android 外殼）：避開瀏海與底部橫條 */
-.mobile-app .topbar { padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-.mobile-app .panel { padding-bottom: env(safe-area-inset-bottom); }
+/* --sa-*：iOS App 直接傳進來的安全區域（WKWebView 第一次載入時 env() 有時是 0） */
+.mobile-app .topbar { padding-top: max(6px, env(safe-area-inset-top), var(--sa-top, 0px)); padding-left: max(12px, env(safe-area-inset-left), var(--sa-left, 0px)); padding-right: max(12px, env(safe-area-inset-right), var(--sa-right, 0px)); }
+.mobile-app .panel { padding-bottom: max(env(safe-area-inset-bottom), var(--sa-bottom, 0px)); }
 @media (max-width: 900px) {
   .actions { gap: 4px; }
   .actions button, .actions select { padding: 5px 8px; font-size: 13px; }

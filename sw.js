@@ -4,7 +4,7 @@
  * 策略：網路優先（拿到新版就更新倉庫），沒網路時才用倉庫裡的舊版。
  * 改版時把 CACHE 版本號加 1（和 js/version.js 一起改），舊倉庫會被清掉。
  */
-const CACHE = 'dab-1.0.0-r2';
+const CACHE = 'dab-1.0.0-r3';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'favicon.ico', 'version.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png',
