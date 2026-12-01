@@ -86,9 +86,37 @@
 
   /** 資料庫連線管理：記住目前用哪位服務生 */
   class DatabaseConnection {
-    constructor() { this.gateway = null; }
+    constructor() { this.gateway = null; this.demo = null; }
 
-    useDemo() { this.gateway = new DemoGateway(); return this.gateway.describe(); }
+    /** 模擬資料庫只建一次：同一次開啟期間新增的資料會留著（重新整理才恢復範例） */
+    useDemo() { this.gateway = this.demo || (this.demo = new DemoGateway()); return this.gateway.describe(); }
+
+    /** 電腦版內建 MariaDB；線上版沒有，改用模擬資料庫 */
+    useLocal() {
+      if (!global.Platform || !Platform.desktop) return this.useDemo() + '（線上版沒有內建 MariaDB，已改用模擬資料庫）';
+      this.gateway = new Platform.ServerGateway('');
+      return this.gateway.describe();
+    }
+
+    /** 管理員設定好的外部連線（例如資料助秘進銷存的 MariaDB） */
+    useConn(name) {
+      if (!global.Platform || !Platform.desktop) throw new Error('「資料庫連線」只有電腦版可以使用（帳號密碼存在電腦端，不放在網頁裡）');
+      this.gateway = new Platform.ServerGateway(String(name || '').trim());
+      return this.gateway.describe();
+    }
+
+    /** 列出資料表 */
+    async tables() {
+      if (!this.gateway) this.useDefault();
+      if (this.gateway instanceof DemoGateway) {
+        return DataTable.fromObjects(Object.keys(this.gateway.db.tables).map((t) => ({ 資料表: t, 筆數: this.gateway.db.tables[t].data.length })), '資料表清單');
+      }
+      if (this.gateway instanceof HttpApiGateway) return this.gateway.query('SHOW TABLES', []);
+      const names = await Platform.get('tables', { conn: this.gateway.conn || '' });
+      return DataTable.fromObjects(names.map((n) => ({ 資料表: n })), '資料表清單');
+    }
+
+    useDefault() { return global.Platform && Platform.desktop ? this.useLocal() : this.useDemo(); }
 
     useApi(url, token) {
       if (!/^https?:\/\//.test(String(url))) throw new Error('API 網址需以 http:// 或 https:// 開頭');
@@ -97,7 +125,7 @@
     }
 
     async query(sql, params) {
-      if (!this.gateway) this.useDemo(); // 沒有指定就先用模擬資料庫
+      if (!this.gateway) this.useDefault(); // 沒有指定：電腦版用內建 MariaDB，線上版用模擬資料庫
       return this.gateway.query(sql, params);
     }
   }

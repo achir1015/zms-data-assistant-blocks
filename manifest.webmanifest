@@ -1,17 +1,16 @@
 {
   "name": "資料助秘積木工具",
-  "short_name": "資料助秘",
-  "description": "線上版積木式資料處理工具：資料表、MariaDB 查詢、發票紀錄、遊戲與眼動鼠、ESP32-S3 開發",
+  "short_name": "資料助秘積木",
+  "description": "用拖拉積木的方式處理資料、查資料庫、開發票、做小遊戲、控制 ESP32-S3",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "background_color": "#f4f6fa",
+  "theme_color": "#1e4f8c",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

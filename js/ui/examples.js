@@ -23,6 +23,7 @@
       print(`<block type="text_join"><mutation items="2"></mutation>${val('ADD0', txt('總計：'))}${val('ADD1', `<block type="invoice_prop"><field name="P">total</field>${val('INV', varGet('發票'))}</block>`)}</block>`),
       print(`<block type="text_join"><mutation items="2"></mutation>${val('ADD0', txt('稅額：'))}${val('ADD1', `<block type="invoice_prop"><field name="P">tax</field>${val('INV', varGet('發票'))}</block>`)}</block>`),
       print(`<block type="text_join"><mutation items="2"></mutation>${val('ADD0', txt('檢查結果：'))}${val('ADD1', `<block type="invoice_validate">${val('INV', varGet('發票'))}</block>`)}</block>`),
+      `<block type="invoice_show">${val('INV', varGet('發票'))}</block>`,
       `<block type="invoice_save">${val('INV', varGet('發票'))}</block>`,
       `<block type="table_show">${val('T', '<block type="invoice_book_table"></block>')}</block>`,
     )),
@@ -35,8 +36,16 @@
       `<block type="table_show">${val('T', `<block type="table_sort"><field name="DIR">DESC</field>${val('T', `<block type="table_filter"><field name="OP">=</field>${val('T', varGet('表'))}${val('COL', txt('類別'))}${val('V', txt('飲料'))}</block>`)}${val('COL', txt('金額'))}</block>`)}</block>`,
     )),
 
+    '📈 銷售圖表（長條圖、環圈圖）': wrap(chain(
+      setVar('表', '<block type="table_from_csv"><field name="CSV">月份,類別,金額,數量&#10;9月,飲料,32000,410&#10;9月,點心,18000,260&#10;10月,飲料,41000,520&#10;10月,點心,21000,300&#10;11月,飲料,46500,590&#10;11月,點心,26800,350</field></block>'),
+      `<block type="chart_table"><field name="TYPE">bar</field>${val('TITLE', txt('各類別營業額'))}${val('T', `<block type="table_group_sum">${val('T', varGet('表'))}${val('G', txt('類別'))}${val('S', txt('金額'))}</block>`)}${val('X', txt('類別'))}${val('Y', txt('金額合計'))}</block>`,
+      `<block type="chart_table"><field name="TYPE">line</field>${val('TITLE', txt('每月營業額'))}${val('T', `<block type="table_group_sum">${val('T', varGet('表'))}${val('G', txt('月份'))}${val('S', txt('金額'))}</block>`)}${val('X', txt('月份'))}${val('Y', txt('金額合計'))}</block>`,
+      `<block type="chart_lists"><field name="TYPE">donut</field>${val('TITLE', txt('來客年齡'))}${val('L', txt('學生,上班族,銀髮族,其他'))}${val('V', txt('35,42,15,8'))}</block>`,
+      `<block type="preview_title">${val('V', `<block type="text_join"><mutation items="3"></mutation>${val('ADD0', txt('三個月營業額 '))}${val('ADD1', `<block type="table_aggregate"><field name="FN">SUM</field>${val('T', varGet('表'))}${val('COL', txt('金額'))}</block>`)}${val('ADD2', txt(' 元'))}</block>`)}</block>`,
+    )),
+
     '🗄️ 資料庫 SQL 查詢': wrap(chain(
-      '<block type="db_use_demo"></block>',
+      '<block type="db_use_local"></block>',
       `<block type="table_show">${val('T', `<block type="db_query">${val('SQL', txt('SELECT c.name, SUM(s.qty * s.price) AS amount FROM sales AS s JOIN customers AS c ON s.customer_id = c.id GROUP BY c.name ORDER BY amount DESC'))}${val('P', '<block type="lists_create_with"><mutation items="0"></mutation></block>')}</block>`)}</block>`,
       `<block type="table_show">${val('T', `<block type="db_query">${val('SQL', txt('SELECT * FROM sales WHERE price &gt; ?'))}${val('P', `<block type="lists_create_with"><mutation items="1"></mutation>${val('ADD0', num(50))}</block>`)}</block>`)}</block>`,
     )),
@@ -71,6 +80,15 @@
         `<block type="sprite_costume">${val('NAME', txt('燈泡'))}${val('COSTUME', txt('⚫'))}</block>`,
         `<block type="sprite_say">${val('NAME', txt('燈泡'))}${val('TEXT', txt(''))}</block>`,
       )}</statement></block></statement></block>`,
+    )}</next></block></xml>`,
+
+    '📷 視訊變裝秀（鏡頭）': `<xml xmlns="https://developers.google.com/blockly/xml"><block type="stage_reset" x="30" y="30"><next>${chain(
+      '<block type="video_mode"><field name="M">on</field></block>',
+      `<block type="video_transparency">${val('P', num(20))}</block>`,
+      `<block type="sprite_add">${val('NAME', txt('帽子'))}${val('COSTUME', txt('🎩'))}${val('X', num(0))}${val('Y', num(110))}${val('SIZE', num(90))}</block>`,
+      `<block type="sprite_add">${val('NAME', txt('眼鏡'))}${val('COSTUME', txt('🕶️'))}${val('X', num(0))}${val('Y', num(30))}${val('SIZE', num(70))}</block>`,
+      `<block type="sprite_say">${val('NAME', txt('帽子'))}${val('TEXT', txt('把臉對準帽子下面！'))}</block>`,
+      print(txt('提示：沒在執行時，可以直接用滑鼠在舞台上拖曳帽子和眼鏡，對準自己的臉')),
     )}</next></block></xml>`,
 
     '🔌 ESP32-S3 LED 閃爍': wrap(chain(

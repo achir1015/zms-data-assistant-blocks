@@ -153,5 +153,5 @@
     message0: '下載 %1 為 CSV 檔，檔名 %2',
     args0: [{ type: 'input_value', name: 'T', check: 'DataTable' }, { type: 'input_value', name: 'NAME', check: 'String' }],
     inputsInline: true, previousStatement: null, nextStatement: null, colour: C,
-  }, (b) => `ctx.download(ctx.table(${K.val(b, 'T', 'null')}).toCSV(), ${K.val(b, 'NAME')});\n`, { NAME: { text: '報表.csv' } });
+  }, (b) => `await ctx.download(ctx.table(${K.val(b, 'T', 'null')}).toCSV(), ${K.val(b, 'NAME')});\n`, { NAME: { text: '報表.csv' } });
 })();

@@ -10,6 +10,24 @@
     previousStatement: null, nextStatement: null, colour: C,
   }, () => 'ctx.print(ctx.db.useDemo());\n');
 
+  K.define(CAT, 'db_use_local', {
+    message0: '使用本機積木資料庫（電腦版內建 MariaDB）',
+    previousStatement: null, nextStatement: null, colour: C,
+    tooltip: '電腦版才有；線上版會自動改用模擬資料庫。資料表：customers、sales、products、invoice_book',
+  }, () => 'ctx.print(ctx.db.useLocal());\n');
+
+  K.define(CAT, 'db_use_conn', {
+    message0: '使用資料庫連線 %1',
+    args0: [{ type: 'input_value', name: 'NAME', check: 'String' }],
+    previousStatement: null, nextStatement: null, colour: C,
+    tooltip: '由系統管理員在「帳號選單 → 外部資料庫連線」設定，例如資料助秘進銷存、會計、人事差勤的 MariaDB（帳號密碼不會出現在積木裡）',
+  }, (b) => `ctx.print(ctx.db.useConn(${K.val(b, 'NAME')}));\n`, { NAME: { text: '進銷存' } });
+
+  K.define(CAT, 'db_tables', {
+    message0: '目前資料庫有哪些資料表',
+    output: 'DataTable', colour: C,
+  }, () => ['(await ctx.db.tables())', O.ATOMIC]);
+
   K.define(CAT, 'db_use_api', {
     message0: '連線 MariaDB 後端 API 網址 %1 通行碼 %2',
     args0: [{ type: 'input_value', name: 'URL', check: 'String' }, { type: 'input_value', name: 'TOKEN', check: 'String' }],

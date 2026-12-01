@@ -57,18 +57,32 @@
   K.define(CAT, 'invoice_save', {
     message0: '把發票 %1 存入發票簿',
     args0: [{ type: 'input_value', name: 'INV', check: 'Invoice' }],
-    previousStatement: null, nextStatement: null, colour: C, tooltip: '存在這台電腦的瀏覽器裡',
-  }, (b) => `ctx.invoiceBook.save(ctx.invoice(${K.val(b, 'INV', 'null')}));\n`);
+    previousStatement: null, nextStatement: null, colour: C, tooltip: '線上版存在這台電腦的瀏覽器裡；電腦版存在 MariaDB 的 invoice_book 資料表（SQL 也查得到）',
+  }, (b) => `ctx.print('發票簿現在有 ' + (await ctx.invoiceBook.save(ctx.invoice(${K.val(b, 'INV', 'null')}))) + ' 張發票');\n`);
+
+  K.define(CAT, 'invoice_show', {
+    message0: '預覽發票 %1',
+    args0: [{ type: 'input_value', name: 'INV', check: 'Invoice' }],
+    previousStatement: null, nextStatement: null, colour: C,
+    tooltip: '在「結果預覽」顯示這張發票的樣子（電子發票證明聯的版面，練習用）',
+  }, (b) => `ctx.showInvoice(ctx.invoice(${K.val(b, 'INV', 'null')}));\n`);
+
+  K.define(CAT, 'invoice_seller', {
+    message0: '設定賣方 名稱 %1 統編 %2',
+    args0: [{ type: 'input_value', name: 'NAME', check: 'String' }, { type: 'input_value', name: 'UBN', check: 'String' }],
+    inputsInline: true, previousStatement: null, nextStatement: null, colour: C,
+    tooltip: '發票預覽上方的賣方名稱與統一編號（電腦版預設用「公司設定」的資料）',
+  }, (b) => `ctx.setSeller(${K.val(b, 'NAME')}, ${K.val(b, 'UBN')});\n`, { NAME: { text: '資料助秘商店' }, UBN: { text: '04595257' } });
 
   K.define(CAT, 'invoice_book_table', {
     message0: '發票簿（資料表）',
     output: 'DataTable', colour: C,
-  }, () => ['ctx.invoiceBook.toTable()', O.FUNCTION_CALL]);
+  }, () => ['(await ctx.invoiceBook.toTable())', O.ATOMIC]);
 
   K.define(CAT, 'invoice_book_clear', {
     message0: '清空發票簿',
     previousStatement: null, nextStatement: null, colour: C,
-  }, () => 'ctx.invoiceBook.clear();\n');
+  }, () => 'await ctx.invoiceBook.clear();\n');
 
   K.define(CAT, 'ubn_check', {
     message0: '統一編號 %1 合法？',

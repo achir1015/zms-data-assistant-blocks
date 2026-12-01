@@ -92,6 +92,40 @@
       return this.readLine(timeoutSec);
     }
 
+    /** DHT11／DHT22 溫濕度：回傳 [溫度, 濕度] */
+    async dht(pin, type) {
+      // DHT11 兩次量測要隔 1 秒以上：1.5 秒內再讀（先讀溫度再讀濕度）就用上一次的結果
+      this._dht = this._dht || {};
+      const c = this._dht[pin];
+      if (c && performance.now() - c.t < 1500) return c.v;
+      const r = await this.ask(`DHT:${pin}:${type}`, 3);
+      const m = /^(-?[\d.]+),([\d.]+)$/.exec(String(r).trim());
+      if (!m) throw new Error(`讀不到溫濕度（腳位 ${pin}）：請檢查接線，或確認韌體是最新版（回覆：${r || '沒有回應'}）`);
+      const v = [Number(m[1]), Number(m[2])];
+      this._dht[pin] = { t: performance.now(), v };
+      return v;
+    }
+
+    /** 裝置模式：用 MicroPython 的 raw REPL 把程式送進開發板（和 Thonny 一樣） */
+    async upload(code, save) {
+      if (!this.writer) throw new Error('尚未連接開發板');
+      const enc = new TextEncoder();
+      const w = (s) => this.writer.write(typeof s === 'string' ? enc.encode(s) : s);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (save) {
+        code = `f=open('main.py','w')\nf.write(${JSON.stringify(code)})\nf.close()\nprint('已存成 main.py，按 RST 或重新插電就會自動執行')\n`;
+      }
+      await w('\r\x03\x03'); await sleep(200);
+      await w('\r\x01'); await sleep(400);          // 進入 raw REPL
+      this.lines = [];
+      const data = enc.encode(code);
+      for (let i = 0; i < data.length; i += 256) { await w(data.slice(i, i + 256)); await sleep(10); }
+      await w('\x04');                               // 開始執行
+      if (save) { await sleep(700); await w('\r\x02'); await sleep(100); await w('\x04'); }
+    }
+
+    async halt() { if (this.writer) await this.writer.write(new TextEncoder().encode('\r\x03\x03')); }
+
     async disconnect() {
       try {
         if (this.reader) await this.reader.cancel();

@@ -1,12 +1,12 @@
 /**
  * 應用程式進入點（App）
- * 比喻：這裡是「總機」，把積木編輯區、執行環境、右側面板與各種裝置接在一起。
+ * 比喻：這裡是「總機」，把積木編輯區、執行環境、結果預覽、裝置模式、帳號（電腦版）接在一起。
  */
 (function () {
   'use strict';
 
-  const $ = (sel) => document.querySelector(sel);
-  const STORAGE_KEY = 'dab.workspace';
+  const { $, $$, h } = UI;
+  const P = Platform;
 
   // ===== 1. 工具箱（左側積木分類） =====
   function buildToolbox() {
@@ -39,201 +39,411 @@
         cat('函式', '#995ba5', [], { custom: 'PROCEDURE' }),
         { kind: 'sep' },
         cat('資料表', '#0ea5e9', K.toolboxContents('資料表')),
+        cat('圖表', '#14b8a6', K.toolboxContents('圖表')),
         cat('資料庫', '#8b5cf6', K.toolboxContents('資料庫')),
         cat('發票', '#f59e0b', K.toolboxContents('發票')),
         { kind: 'sep' },
         cat('遊戲舞台', '#10b981', K.toolboxContents('遊戲舞台')),
+        cat('視訊', '#0fb5c4', K.toolboxContents('視訊')),
         cat('眼動鼠', '#ec4899', K.toolboxContents('眼動鼠')),
         cat('ESP32-S3', '#ef4444', K.toolboxContents('ESP32-S3')),
+        cat('樹莓派', '#c51a4a', K.toolboxContents('樹莓派')),
+        cat('機器人', '#7c3aed', K.toolboxContents('機器人')),
       ],
     };
   }
 
-  // ===== 2. 建立積木編輯區 =====
+  // ===== 2. 積木編輯區 =====
   const workspace = Blockly.inject('blocklyDiv', {
     toolbox: buildToolbox(),
     media: 'vendor/blockly/media/',
-    renderer: 'zelos', // 圓潤風格，接近 Scratch
+    renderer: 'zelos',                // 圓潤風格，接近 Scratch
     grid: { spacing: 24, length: 3, colour: '#e5e7eb', snap: true },
     zoom: { controls: true, wheel: true, startScale: 0.8, maxScale: 2, minScale: 0.4 },
     trashcan: true,
     move: { scrollbars: true, drag: true, wheel: false },
   });
+  MicroPy.fillFallbacks();
 
-  // ===== 3. 右側面板 =====
+  // ===== 3. 輸出紀錄與下方分頁 =====
   const logEl = $('#log');
   function log(msg, type = '') {
-    const line = document.createElement('div');
-    line.className = 'log-line ' + type;
+    const line = h('div', { class: 'log-line ' + type });
     const t = new Date().toLocaleTimeString('zh-TW', { hour12: false });
     line.textContent = `[${t}] ${msg}`;
     logEl.appendChild(line);
+    while (logEl.childNodes.length > 1500) logEl.firstChild.remove();
     logEl.scrollTop = logEl.scrollHeight;
-    if (type === 'error') switchTab('log');
+    if (type === 'error') { switchTab('log'); if (preview) preview.addOutputLine(msg, 'error'); }
   }
 
-  function showTable(table) {
-    const wrap = document.createElement('div');
-    wrap.className = 'table-card';
-    const title = document.createElement('div');
-    title.className = 'table-title';
-    title.textContent = `${table.name}（${table.count} 列）`;
-    const btn = document.createElement('button');
-    btn.textContent = '⬇ CSV'; btn.className = 'mini';
-    btn.onclick = () => runtime.buildContext().download(table.toCSV(), table.name + '.csv');
-    title.appendChild(btn);
-    const t = document.createElement('table');
-    const thead = t.createTHead().insertRow();
-    table.columns.forEach((c) => { const th = document.createElement('th'); th.textContent = c; thead.appendChild(th); });
-    const tbody = t.createTBody();
-    table.rows.slice(0, 500).forEach((r) => {
-      const tr = tbody.insertRow();
-      table.columns.forEach((c) => { tr.insertCell().textContent = r[c] === undefined ? '' : r[c]; });
-    });
-    wrap.append(title, t);
-    const panel = $('#tables');
-    panel.prepend(wrap);
-    switchTab('tables');
-  }
-
-  let currentTab = 'stage';
   function switchTab(name) {
-    currentTab = name;
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + name));
+    $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + name));
     if (name === 'code') $('#code').textContent = generateCode();
+    if (name === 'sprites') preview.renderSprites();
   }
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $$('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 
-  // ===== 4. 領域物件與執行環境 =====
+  // ===== 4. 領域物件、結果預覽、執行環境 =====
   const stage = new Stage($('#stage'));
-  const serial = new SerialDevice();
+  const serial = P.desktop ? new P.NativeSerial() : new SerialDevice();
   serial.onLine = (line) => log('ESP32 ⇠ ' + line);
+  if (P.desktop) serial.pickPort = pickPort;
+
+  const preview = new ResultPreview({
+    root: $('#pv'), stage,
+    onRun: () => run(),
+    onStop: () => runtime.stop(),
+    onSize: (mode) => setPanelWidth(mode === 'small' ? 380 : 560),
+  });
+
   const runtime = new Runtime({
-    stage, serial,
+    stage, serial, preview, pi: new PiDevice(),
     db: new DatabaseConnection(),
     gaze: new GazeTracker(stage),
-    invoiceBook: new InvoiceBook(),
-    log, showTable,
+    invoiceBook: P.desktop ? new P.ServerInvoiceBook() : new InvoiceBook(),
+    log,
+    showTable: (t) => { preview.addTable(t); },
   });
 
   function generateCode() {
     const G = BlockKit.G;
     G.init(workspace);
-    const code = G.workspaceToCode(workspace);
-    return BlockKit.asyncifyFunctions(code);
+    return BlockKit.asyncifyFunctions(G.workspaceToCode(workspace));
   }
 
-  // ===== 5. 工具列按鈕 =====
-  $('#btnRun').onclick = async () => {
+  // ===== 5. 執行／停止 =====
+  async function run() {
+    if (runtime.running) return;
+    if (!P.can('PROJ', 1)) { UI.toast('您沒有執行積木的權限', 'err'); return; }
+    if (mode === 'device') { Device.upload(false); return; }
     const code = generateCode();
     if (!code.trim()) { log('工作區是空的，請先從左邊拖拉積木進來，或從「範例」挑一個', 'warn'); return; }
-    if (code.includes('ctx.stage.') || code.includes('ctx.sprite(')) switchTab('stage');
+    const usesStage = /ctx\.(stage\.|sprite\(|gaze)/.test(code);
+    preview.beginRun();
+    preview.stageBusy = usesStage;
+    if (usesStage) { preview.show(0); switchTab('sprites'); }
     $('#btnRun').disabled = true;
+    preview.setRunning(true);
     document.body.classList.add('running');
     log('▶ 開始執行');
     await runtime.run(code);
     $('#btnRun').disabled = false;
+    preview.setRunning(false);
     document.body.classList.remove('running');
-  };
-  $('#btnStop').onclick = () => runtime.stop();
+    preview.renderSprites();
+  }
+  $('#btnRun').onclick = run;
+  $('#btnStop').onclick = () => { runtime.stop(); if (mode === 'device') Device.halt(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F5') { e.preventDefault(); run(); }
+    // Esc：程式執行中＝停止（機器人會先改成安全姿勢）；全螢幕或對話框開著時交給它們處理
+    if (e.key === 'Escape' && runtime.running && !preview.full && !document.querySelector('.dlg-back')) runtime.stop();
+  });
 
+  // ===== 6. 舞台／裝置 模式切換 =====
+  let mode = 'stage';
+  function setMode(m) {
+    mode = m;
+    $$('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+    $('#pv').hidden = m !== 'stage';
+    $('.sub').hidden = m !== 'stage';
+    $('#dev').hidden = m !== 'device';
+    $('#btnRun').textContent = m === 'device' ? '⬆ 上傳執行' : '▶ 執行';
+    if (m === 'device') Device.show();
+    setTimeout(() => { Blockly.svgResize(workspace); preview.resize(); }, 50);
+  }
+  $$('.mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  Device.init({ workspace, serial, onConnChange: updateSerialBtn });
+
+  function updateSerialBtn() { $('#btnSerial').textContent = serial.connected ? '🔌 中斷 ESP32' : '🔌 連接 ESP32'; }
   $('#btnSerial').onclick = async () => {
     try {
       if (serial.connected) log(await serial.disconnect(), 'ok');
       else log(await serial.connect(115200), 'ok');
-      $('#btnSerial').textContent = serial.connected ? '🔌 中斷 ESP32' : '🔌 連接 ESP32';
     } catch (e) { log('ESP32：' + e.message, 'error'); }
+    updateSerialBtn(); Device.updateBtn();
   };
 
-  // 範例選單
+  /** 電腦版：有好幾個 COM 埠時讓使用者選 */
+  function pickPort(ports) {
+    return new Promise((res) => {
+      let v = '';
+      const sel = h('select', { class: 'wide' }, ports.map((p) => h('option', { value: p.device }, `${p.device}　${p.hint || p.desc}`)));
+      UI.dialog({
+        title: '🔌 選擇 ESP32 的連接埠', width: '460px',
+        body: h('div', {}, h('p', { class: 'msg' }, '找到好幾個 USB 序列埠，請選擇 ESP32 接的那一個（標示「ESP32」的通常就是）：'), sel),
+        buttons: [{ text: '取消' }, { text: '連接', cls: 'primary', onclick: () => { v = sel.value; } }],
+        onClose: () => res(v),
+      });
+    });
+  }
+
+  // ===== 7. 範例 =====
   const exampleSel = $('#examples');
-  Object.keys(Examples).forEach((name) => {
-    const o = document.createElement('option'); o.value = name; o.textContent = name; exampleSel.appendChild(o);
-  });
-  exampleSel.onchange = () => {
+  Object.keys(Examples).forEach((name) => exampleSel.append(h('option', { value: name }, name)));
+  exampleSel.onchange = async () => {
     const name = exampleSel.value;
     exampleSel.value = '';
     if (!name) return;
-    if (workspace.getAllBlocks(false).length && !confirm(`載入範例「${name}」會取代目前的積木，確定嗎？`)) return;
-    loadXml(Examples[name]);
-    log(`已載入範例：${name}，按「▶ 執行」試試看`, 'ok');
+    if (workspace.getAllBlocks(false).length && !(await UI.confirm(`載入範例「${name}」會取代目前的積木，確定嗎？`, '載入範例'))) return;
+    loadExample(name);
   };
-
+  function loadExample(name) {
+    loadXml(Examples[name]);
+    project = { id: null, name: '' };
+    showProjectName();
+    log(`已載入範例：${name}，按綠旗「▶ 執行」試試看`, 'ok');
+  }
   function loadXml(xmlText) {
     workspace.clear();
     Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(xmlText), workspace);
     workspace.scrollCenter();
   }
 
-  // 新專案、儲存檔案、開啟檔案
-  $('#btnNew').onclick = () => {
-    if (confirm('確定要清空所有積木，開始新專案嗎？')) { workspace.clear(); stage.reset(); }
-  };
-  $('#btnSave').onclick = () => {
-    const data = JSON.stringify({ app: '資料助秘積木工具', version: 1, workspace: Blockly.serialization.workspaces.save(workspace) }, null, 2);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-    a.download = `積木專案_${new Date().toLocaleDateString('sv-SE')}.json`;
-    a.click();
-  };
-  $('#btnOpen').onclick = () => $('#fileOpen').click();
+  // ===== 8. 專案：新專案、開啟、儲存（電腦版存在 MariaDB，線上版存成檔案） =====
+  let project = { id: null, name: '' };
+  const projKey = () => 'dab.project' + (P.user ? '.' + P.user.uid : '');
+  function showProjectName() {
+    $('#projName').textContent = project.name ? '「' + project.name + '」' : '';
+    try { localStorage.setItem(projKey(), JSON.stringify(project)); } catch (e) { /* */ }
+  }
+  const wsData = () => Blockly.serialization.workspaces.save(workspace);
+  function loadWs(data) {
+    workspace.clear();
+    Blockly.serialization.workspaces.load(data.workspace || data, workspace);
+    workspace.scrollCenter();
+  }
+
+  async function newProject() {
+    if (workspace.getAllBlocks(false).length && !(await UI.confirm('確定要清空所有積木，開始新專案嗎？（沒儲存的積木會不見）', '開新專案'))) return;
+    workspace.clear(); stage.reset(); preview.beginRun();
+    project = { id: null, name: '' }; showProjectName();
+  }
+  async function saveProject(asNew) {
+    if (!P.desktop) { exportFile(); return; }
+    try {
+      P.need('PROJ', 2, '積木專案（儲存）');
+      let name = project.name;
+      if (!name || asNew || !project.id) {
+        name = await UI.prompt('專案名稱：', name || '我的積木專案', asNew ? '另存新專案' : '儲存專案');
+        if (!name) return;
+      }
+      const r = await P.api('project_save', { id: asNew ? null : project.id, name, data: wsData() });
+      project = { id: r.id, name }; showProjectName();
+      UI.toast('已儲存專案「' + name + '」', 'ok');
+    } catch (e) { UI.toast(e.message, 'err'); }
+  }
+  async function openProjectDialog() {
+    if (!P.desktop) { importFile(); return; }
+    let rows;
+    try { rows = await P.get('projects'); } catch (e) { UI.toast(e.message, 'err'); return; }
+    const list = h('div', { class: 'proj-list' });
+    const draw = () => {
+      list.innerHTML = '';
+      if (!rows.length) list.append(h('p', { class: 'hint' }, '還沒有儲存的專案。做好積木後按「📁 專案 → 儲存」。'));
+      rows.forEach((r) => list.append(h('div', { class: 'proj-row' },
+        h('div', { class: 'pn' }, h('b', {}, r.name), h('small', {}, `${r.mine ? '我的' : r.owner_name + ' 分享'}　${r.updated_at}${r.shared ? '　👥 已分享' : ''}`)),
+        h('button', { class: 'mini primary', onclick: async () => { try { const p = await P.get('project', { id: r.id }); loadWs(p.data); project = { id: p.id, name: p.name }; showProjectName(); close(); UI.toast('已開啟「' + p.name + '」', 'ok'); } catch (e) { UI.toast(e.message, 'err'); } } }, '開啟'),
+        r.mine ? h('button', { class: 'mini', title: '分享給其他使用者（他們可以開啟，不能修改）', onclick: async () => { try { const p = await P.get('project', { id: r.id }); await P.api('project_save', { id: r.id, name: r.name, data: p.data, shared: !r.shared }); r.shared = r.shared ? 0 : 1; draw(); } catch (e) { UI.toast(e.message, 'err'); } } }, r.shared ? '取消分享' : '分享') : null,
+        r.mine ? h('button', { class: 'mini danger', onclick: async () => { if (!(await UI.confirm(`確定要刪除專案「${r.name}」？刪除後無法復原。`, '刪除'))) return; try { await P.api('project_delete', { id: r.id }); rows = rows.filter((x) => x !== r); if (project.id === r.id) { project = { id: null, name: '' }; showProjectName(); } draw(); } catch (e) { UI.toast(e.message, 'err'); } } }, '刪除') : null)));
+    };
+    draw();
+    const close = UI.dialog({ title: '📂 開啟專案', width: '620px', body: list, buttons: [{ text: '關閉' }] });
+  }
+  function exportFile() {
+    const data = JSON.stringify({ app: '資料助秘積木工具', version: 1, name: project.name, workspace: wsData() }, null, 2);
+    P.saveText(data, `${project.name || '積木專案'}_${new Date().toLocaleDateString('sv-SE')}.json`, 'application/json')
+      .then((p) => UI.toast('已匯出專案檔：' + p, 'ok'));
+  }
+  async function importFile() {
+    if (P.desktop) {
+      try {
+        const files = await P.pickTextFiles('project');
+        if (files && files[0]) openProjectText(files[0].text, files[0].name);
+      } catch (e) { UI.toast(e.message, 'err'); }
+      return;
+    }
+    $('#fileOpen').click();
+  }
+  function openProjectText(text, fname) {
+    try {
+      const data = JSON.parse(text);
+      loadWs(data);
+      project = { id: null, name: data.name || fname.replace(/\.json$/i, '') }; showProjectName();
+      log(`已開啟專案檔：${fname}`, 'ok');
+    } catch (err) { log('檔案格式錯誤：' + err.message, 'error'); }
+  }
   $('#fileOpen').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      workspace.clear();
-      Blockly.serialization.workspaces.load(data.workspace || data, workspace);
-      log(`已開啟專案：${f.name}`, 'ok');
-    } catch (err) { log('檔案格式錯誤：' + err.message, 'error'); }
+    openProjectText(await f.text(), f.name);
     e.target.value = '';
   };
-
-  // 匯入 CSV（給「匯入的 CSV 檔」積木使用）
-  $('#btnImportCsv').onclick = () => $('#fileCsv').click();
-  $('#fileCsv').onchange = async (e) => {
-    for (const f of e.target.files) {
-      const table = DataTable.fromCSV(await f.text(), f.name);
-      runtime.imports.set(f.name, table);
-      showTable(table);
-      log(`已匯入「${f.name}」，可用積木「匯入的 CSV 檔 ${f.name}」取用`, 'ok');
-    }
-    e.target.value = '';
-  };
-  $('#btnClearTables').onclick = () => { $('#tables').innerHTML = ''; };
-  $('#btnClearLog').onclick = () => { logEl.innerHTML = ''; };
-  $('#btnCopyCode').onclick = () => navigator.clipboard.writeText(generateCode()).then(() => log('已複製程式碼', 'ok'));
-
-  // ===== 6. 自動儲存（存在瀏覽器裡，下次打開會還原） =====
-  function autoSave() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Blockly.serialization.workspaces.save(workspace))); } catch (e) { /* 忽略 */ }
-  }
-  workspace.addChangeListener((e) => { if (!e.isUiEvent) autoSave(); });
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) Blockly.serialization.workspaces.load(JSON.parse(saved), workspace);
-    else loadXml(Examples[Object.keys(Examples)[0]]);
-  } catch (e) { loadXml(Examples[Object.keys(Examples)[0]]); }
-
-  // ===== 7. PWA：建立捷徑 / 安裝 =====
-  let deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault(); deferredPrompt = e; $('#btnInstall').hidden = false;
+  $('#btnProject').onclick = (e) => UI.menu(e.currentTarget, [
+    { text: '🆕 新專案', run: newProject },
+    { text: P.desktop ? '📂 開啟專案…' : '📂 開啟專案檔…', run: openProjectDialog },
+    { text: P.desktop ? '💾 儲存' : '💾 儲存（下載專案檔）', run: () => saveProject(false) },
+    { text: '📄 另存新專案…', run: () => saveProject(true), hidden: !P.desktop },
+    null,
+    { text: '📥 匯入專案檔（.json）…', run: importFile, hidden: !P.desktop },
+    { text: '📤 匯出專案檔（.json）', run: exportFile, hidden: !P.desktop },
+  ]);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(false); }
   });
-  $('#btnInstall').onclick = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null; $('#btnInstall').hidden = true;
+
+  // ===== 9. 匯入 CSV =====
+  function addImport(name, text) {
+    const table = DataTable.fromCSV(text, name);
+    runtime.imports.set(name, table);
+    $('#imports').prepend(h('div', { class: 'imp' }, h('b', {}, '📄 ' + name), h('small', {}, `${table.count} 列 × ${table.columns.length} 欄`),
+      h('button', { class: 'mini', onclick: () => preview.addTable(table) }, '在舞台預覽')));
+    preview.addTable(table);
+    log(`已匯入「${name}」，可用積木「匯入的 CSV 檔 ${name}」取用`, 'ok');
+  }
+  $('#btnImportCsv').onclick = async () => {
+    if (P.desktop) {
+      try { (await P.pickTextFiles('csv') || []).forEach((f) => addImport(f.name, f.text)); } catch (e) { UI.toast(e.message, 'err'); }
+      return;
+    }
+    $('#fileCsv').click();
   };
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  $('#fileCsv').onchange = async (e) => {
+    for (const f of e.target.files) addImport(f.name, await f.text());
+    e.target.value = '';
+  };
+  $('#btnClearLog').onclick = () => { logEl.innerHTML = ''; };
+  $('#btnCopyCode').onclick = () => navigator.clipboard.writeText(generateCode()).then(() => UI.toast('已複製程式碼', 'ok'));
+
+  // ===== 10. 自動儲存（每個使用者各自一份，下次打開會還原） =====
+  const wsKey = () => 'dab.workspace' + (P.user ? '.' + P.user.uid : '');
+  let saveT = 0;
+  workspace.addChangeListener((e) => {
+    if (e.isUiEvent) return;
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { localStorage.setItem(wsKey(), JSON.stringify(wsData())); } catch (err) { /* */ } }, 400);
+  });
+  function restoreWorkspace() {
+    try {
+      const saved = localStorage.getItem(wsKey());
+      if (saved) loadWs(JSON.parse(saved));
+      else loadXml(Examples[Object.keys(Examples)[0]]);
+      project = JSON.parse(localStorage.getItem(projKey()) || 'null') || { id: null, name: '' };
+    } catch (e) { loadXml(Examples[Object.keys(Examples)[0]]); project = { id: null, name: '' }; }
+    showProjectName();
+  }
+
+  // ===== 11. 右側面板寬度（拖曳分隔線、小舞台／一般舞台） =====
+  function setPanelWidth(w) {
+    const max = Math.max(360, window.innerWidth - 420);
+    w = Math.max(320, Math.min(max, w));
+    document.documentElement.style.setProperty('--panel-w', w + 'px');
+    localStorage.setItem('dab.panelW', String(w));
+    setTimeout(() => { Blockly.svgResize(workspace); preview.resize(); }, 30);
+  }
+  (function splitter() {
+    const sp = $('#splitter');
+    let drag = false;
+    sp.addEventListener('pointerdown', (e) => { drag = true; sp.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); });
+    sp.addEventListener('pointermove', (e) => { if (drag) setPanelWidth(window.innerWidth - e.clientX); });
+    sp.addEventListener('pointerup', () => { drag = false; document.body.classList.remove('dragging'); });
+    const saved = Number(localStorage.getItem('dab.panelW'));
+    if (saved) setPanelWidth(saved);
+  })();
+  window.addEventListener('resize', () => Blockly.svgResize(workspace));
+
+  // ===== 12. 建立捷徑、說明、檢查更新、關於 =====
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  $('#btnInstall').onclick = async () => {
+    if (P.desktop) {
+      try { await P.api('shortcut'); UI.toast('已在桌面建立「資料助秘積木工具」捷徑', 'ok'); } catch (e) { UI.toast(e.message, 'err'); }
+      return;
+    }
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      return;
+    }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    UI.alert(ios
+      ? '用 Safari 打開這個網頁，按下方的「分享」按鈕（方框加箭頭），再選「加入主畫面」，桌面就會出現資料助秘積木的小圖示。'
+      : '用 Chrome 或 Edge 打開這個網頁，按網址列右邊的「安裝」小圖示（或選單 →「安裝資料助秘積木工具」／「建立捷徑」），桌面就會出現小圖示，之後沒有網路也能開。', '📌 建立捷徑');
+  };
+  if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) $('#btnInstall').hidden = true;
+
+  $('#btnMore').onclick = (e) => UI.menu(e.currentTarget, [
+    { text: '🔊 語音教學', run: () => Guide.menu() },
+    { text: '❓ 使用說明（GitHub）', run: () => openUrl('https://github.com/achir1015/zms-data-assistant-blocks#readme') },
+    { text: '🔄 檢查更新', run: checkUpdate },
+    null,
+    { text: 'ℹ 關於', run: about },
+  ]);
+  function openUrl(url) {
+    if (P.desktop) P.api('native', { what: 'open_url', url }).catch(() => window.open(url, '_blank'));
+    else window.open(url, '_blank', 'noopener');
+  }
+
+  async function checkUpdate(silent) {
+    if (P.desktop) { Desktop.checkUpdate(silent === true); return; }
+    // 線上版：比對網站上的 version.json，有新版就重新整理（離線快取也會換成新版）
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const j = await r.json();
+      if (j.version && j.version !== DAB_VERSION) {
+        if (await UI.confirm(`有新版本 ${j.version}（目前 ${DAB_VERSION}）。要現在更新嗎？積木會自動保留。`, '立即更新', '🔄 有新版本')) {
+          const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+          await Promise.all(regs.map((g) => g.update().catch(() => 0)));
+          if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+          location.reload();
+        }
+      } else if (silent !== true) UI.alert(`您使用的是最新版本 ${DAB_VERSION}。`, '🔄 檢查更新');
+    } catch (e) { if (silent !== true) UI.alert('目前無法連線檢查更新（可能沒有網路）。', '🔄 檢查更新'); }
+  }
+
+  function about() {
+    UI.dialog({
+      title: 'ℹ 關於資料助秘積木工具', width: '500px',
+      body: h('div', { class: 'about' },
+        h('img', { src: 'icons/icon-192.png', width: 88, height: 88, alt: '' }),
+        h('h3', {}, '資料助秘積木工具 ' + DAB_VERSION + (P.desktop ? '（電腦版）' : '（線上版）')),
+        h('p', {}, '用「拖拉積木」的方式處理資料、查資料庫、開發票、做小遊戲、控制 ESP32-S3。'),
+        h('p', {}, '開發：吳玉柱 先生 與 Claude AI Opus 5.5'),
+        h('p', { class: 'hint' }, '第三方元件：Blockly（Apache-2.0）、AlaSQL（MIT）、MariaDB（GPL-2.0，電腦版內附）')),
+      buttons: [{ text: '關閉', cls: 'primary' }],
+    });
+  }
+
+  if ('serviceWorker' in navigator && !P.desktop && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { /* 離線功能非必要 */ });
   }
 
-  if (!SerialDevice.supported) $('#btnSerial').title = '此瀏覽器不支援 Web Serial，請用電腦版 Chrome / Edge';
-  log('歡迎使用資料助秘積木工具！從左邊拖拉積木，按「▶ 執行」開始。', 'ok');
-  window.addEventListener('resize', () => Blockly.svgResize(workspace));
+  // 關閉或離開頁面：停止程式、鏡頭、序列埠（不要留下在背景跑的東西）
+  window.addEventListener('pagehide', () => {
+    try { runtime.stop(); stage.stopVideo(); if (serial.connected) serial.disconnect(); } catch (e) { /* */ }
+  });
 
-  // 給除錯用
-  window.dab = { workspace, runtime, stage, generateCode, loadXml };
+  // ===== 13. 啟動 =====
+  $('#ver').textContent = 'v' + DAB_VERSION + (P.desktop ? '　電腦版' : '　線上版');
+  async function start() {
+    if (P.desktop) {
+      await Desktop.start({ onLogin: afterLogin });       // 登入畫面（第一次使用：建立管理員）
+    } else {
+      afterLogin();
+      setTimeout(() => checkUpdate(true), 4000);
+    }
+  }
+  function afterLogin() {
+    restoreWorkspace();
+    if (!SerialDevice.supported && !P.desktop) $('#btnSerial').title = '此瀏覽器不支援 Web Serial，請用電腦版 Chrome / Edge';
+    $('#btnSerial').hidden = !P.can('DEV', 1);
+    log('歡迎使用資料助秘積木工具！從左邊拖拉積木，按綠旗「▶ 執行」開始。', 'ok');
+    Guide.autoStart();
+  }
+
+  // 給語音教學、測試、除錯用
+  window.dab = { workspace, runtime, stage, preview, serial, generateCode, loadXml, loadExample, run, switchTab, setMode, newProject, saveProject };
+  start();
 })();

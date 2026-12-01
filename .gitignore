@@ -1,3 +1,13 @@
 node_modules/
 .env
 .DS_Store
+.venv/
+data/
+build/
+dist/
+dist-installer/
+__pycache__/
+*.pyc
+packaging/mariadb/
+assets/voice/manifest.json
+build-win.log

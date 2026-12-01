@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 資料助秘積木工具圖示：藍色底 + 三塊堆疊積木 -->
-  <rect width="64" height="64" rx="14" fill="#2563eb"/>
-  <path d="M12 12h10l3 3h6l3-3h18v10H34l-3 3h-6l-3-3H12z" fill="#f59e0b"/>
-  <path d="M12 27h10l3 3h6l3-3h10v10H34l-3 3h-6l-3-3H12z" fill="#38bdf8"/>
-  <path d="M12 42h10l3 3h6l3-3h18v10H12z" fill="#a7f3d0"/>
-  <circle cx="49" cy="32" r="5" fill="#fff"/>
-</svg>

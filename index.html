@@ -2,112 +2,207 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>資料助秘積木工具</title>
-  <meta name="description" content="線上版積木式資料處理工具：資料表、MariaDB 查詢、發票紀錄、遊戲與眼動鼠、ESP32-S3 開發">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="用拖拉積木的方式處理資料、查資料庫、開發票、做小遊戲、控制 ESP32-S3。不用安裝，打開網頁就能用，全部繁體中文。">
+  <meta name="theme-color" content="#1e4f8c">
   <!-- 網址列小圖示 -->
-  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- 建立捷徑 / 安裝為 App -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="資料助秘">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="資料助秘積木">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="icons/favicon.svg" alt="" width="28" height="28">
-      <span>資料助秘積木工具</span>
+      <img src="icons/icon-192.png" alt="" width="34" height="34">
+      <div class="brand-text"><b>資料助秘積木工具</b><small id="ver"></small></div>
     </div>
     <div class="actions">
-      <button id="btnRun" class="primary" title="執行積木程式">▶ 執行</button>
+      <button id="btnRun" class="primary" title="執行積木程式（F5）">▶ 執行</button>
       <button id="btnStop" class="danger" title="停止執行">⏹ 停止</button>
       <span class="divider"></span>
       <select id="examples" title="載入範例">
         <option value="">📚 範例…</option>
       </select>
-      <button id="btnNew" title="新專案">🆕 新專案</button>
-      <button id="btnOpen" title="開啟專案檔">📂 開啟</button>
-      <button id="btnSave" title="下載專案檔">💾 儲存</button>
+      <button id="btnProject" title="新專案、開啟、儲存">📁 專案 ▾</button>
+      <span id="projName" class="proj-name" title="目前的專案"></span>
       <span class="divider"></span>
-      <button id="btnSerial" title="用 USB 連接 ESP32-S3（Chrome / Edge）">🔌 連接 ESP32</button>
-      <button id="btnInstall" hidden title="在桌面或主畫面建立捷徑">📌 建立捷徑</button>
-      <a class="help" href="https://github.com/achir1015/zms-data-assistant-blocks#readme" target="_blank" rel="noopener" title="使用說明">❓ 說明</a>
+      <button id="btnSerial" title="用 USB 連接 ESP32-S3">🔌 連接 ESP32</button>
+      <button id="btnGuide" title="小柯用語音一步一步示範">🔊 語音教學</button>
+      <button id="btnInstall" title="在桌面或主畫面建立捷徑">📌 建立捷徑</button>
+      <button id="btnMore" title="說明、檢查更新、關於">☰</button>
+      <button id="btnUser" class="user-chip" hidden></button>
     </div>
     <input type="file" id="fileOpen" accept=".json,application/json" hidden>
-    <input type="file" id="fileCsv" accept=".csv,text/csv" multiple hidden>
+    <input type="file" id="fileCsv" accept=".csv,text/csv,.txt" multiple hidden>
   </header>
 
   <main class="layout">
     <section id="blocklyDiv" aria-label="積木編輯區"></section>
 
-    <aside class="panel">
-      <nav class="tabs">
-        <button class="tab active" data-tab="stage">🎮 舞台</button>
-        <button class="tab" data-tab="tables">📊 資料表</button>
-        <button class="tab" data-tab="log">📝 輸出</button>
-        <button class="tab" data-tab="code">🧩 程式碼</button>
-      </nav>
+    <aside class="panel" id="panel">
+      <div class="splitter" id="splitter" title="拖曳調整寬度"></div>
 
-      <div class="pane active" id="pane-stage">
-        <canvas id="stage" width="480" height="360"></canvas>
-        <p class="hint">舞台座標與 Scratch 相同：中心 (0,0)，x：-240～240，y：-180～180。紅色圓圈是注視點（眼動鼠）。</p>
+      <!-- 舞台／裝置 切換（裝置模式：積木翻成 MicroPython 送進開發板，像 CodeSkool） -->
+      <div class="mode-tabs" role="tablist">
+        <button class="mode on" data-mode="stage" role="tab">🎮 舞台</button>
+        <button class="mode" data-mode="device" role="tab">🔌 裝置</button>
       </div>
 
-      <div class="pane" id="pane-tables">
-        <div class="pane-tools">
-          <button id="btnImportCsv">📥 匯入 CSV</button>
-          <button id="btnClearTables">🧹 清除</button>
+      <section id="dev" class="dev" hidden aria-label="裝置模式">
+        <div class="dev-bar">
+          <label>開發板 <select id="dev-board"></select></label>
+          <label>連接埠 <select id="dev-port"><option value="">（按「連接」選擇）</option></select></label>
+          <button id="dev-refresh" class="mini" title="重新尋找 USB 裝置">🔄</button>
+          <button id="dev-connect" class="mini primary">🔌 連接</button>
         </div>
-        <div id="tables"></div>
-      </div>
+        <nav class="tabs dev-tabs">
+          <button class="dtab active" data-dtab="code">📄 程式碼</button>
+          <button class="dtab" data-dtab="serial">🖥 序列埠監控</button>
+        </nav>
+        <div class="dpane active" id="dpane-code">
+          <div class="dev-tools">
+            <button id="dev-upload" class="mini primary" title="把程式送進開發板立刻執行（拔掉電源就消失）">⬆ 上傳執行</button>
+            <button id="dev-save" class="mini" title="存成板子上的 main.py，之後一插電就自動執行">💾 存成 main.py</button>
+            <button id="dev-halt" class="mini" title="停止板子上正在跑的程式（Ctrl-C）">⏹ 停止板子</button>
+            <span class="sp"></span>
+            <button id="dev-copy" class="mini" title="複製程式，可以貼到 Thonny">📋 複製</button>
+            <button id="dev-download" class="mini" title="下載成 .py 檔">⬇ .py</button>
+          </div>
+          <div class="code-lines" id="dev-code"></div>
+          <p class="hint">開發板要先燒錄 MicroPython 韌體（到 micropython.org 下載 ESP32-S3 或 Pico 的韌體）。只想用電腦即時控制板子，請用「舞台」模式加 firmware 資料夾裡的 Arduino 範例。</p>
+        </div>
+        <div class="dpane" id="dpane-serial">
+          <div class="serial-out" id="dev-serial"></div>
+          <div class="dev-tools">
+            <input id="dev-send" type="text" placeholder="輸入要傳給開發板的文字，按 Enter 送出" class="wide">
+            <button id="dev-sendbtn" class="mini">傳送</button>
+            <button id="dev-clear" class="mini" title="清除">🧹</button>
+          </div>
+        </div>
+      </section>
 
-      <div class="pane" id="pane-log">
-        <div class="pane-tools"><button id="btnClearLog">🧹 清除紀錄</button></div>
-        <div id="log"></div>
-      </div>
+      <!-- 結果預覽層：執行的結果一張一張排在這裡，可以全螢幕預覽 -->
+      <section id="pv" class="pv" aria-label="結果預覽">
+        <!-- 舞台上方（和 Scratch 一樣）：綠旗、停止｜舞台大小、全螢幕 -->
+        <div class="pv-top">
+          <button id="pv-run" class="flag" title="綠旗：執行（F5）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#3c7a12" stroke-width="2.2" stroke-linecap="round"/><path d="M6 4c3-1.6 5.2 1.4 8.4.4 1.6-.5 2.8-1.2 3.6-1.7v9.6c-.8.5-2 1.2-3.6 1.7C11.2 15 9 12 6 13.6z" fill="#4cbf56" stroke="#3c7a12" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+          <button id="pv-stop" class="stopsign" title="停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="#ec5959" stroke="#b84848" stroke-width="1.2"/></svg></button>
+          <span id="pv-running" class="pv-running" hidden>執行中…</span>
+          <span class="sp"></span>
+          <button id="pv-small" class="sz" title="小舞台（積木區變大）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="5" width="9" height="7" rx="1.5" fill="currentColor"/></svg></button>
+          <button id="pv-normal" class="sz on" title="一般舞台"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="5" width="13" height="14" rx="1.5" fill="currentColor"/></svg></button>
+          <button id="pv-fs" class="sz" title="全螢幕預覽"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <button id="pv-exit" class="pv-exit" title="離開全螢幕（Esc）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> 離開全螢幕</button>
+        </div>
+        <div class="pv-stage">
+          <div id="pv-view" class="pv-view"></div>
+          <div id="pv-hint" class="pv-hint">按綠旗執行後，資料表、圖表、發票、輸出文字都會一張一張出現在舞台上；按右上角的 ⛶ 可以全螢幕預覽。</div>
+        </div>
+        <!-- 結果切換列：舞台、資料表、圖表、發票… -->
+        <div class="pv-bar">
+          <button id="pv-prev" class="tp" title="上一個結果（PageUp）">◀</button>
+          <div class="pv-chips" id="pv-chips"></div>
+          <button id="pv-next" class="tp" title="下一個結果（PageDown）">▶</button>
+          <span id="pv-count" class="pv-count"></span>
+          <span id="pv-title" class="pv-title" hidden></span>
+          <button id="pv-export" class="tp" title="匯出目前的結果（資料表→CSV、圖表與舞台→PNG）">⬇ 匯出</button>
+        </div>
+      </section>
 
-      <div class="pane" id="pane-code">
-        <div class="pane-tools"><button id="btnCopyCode">📋 複製</button></div>
-        <pre id="code"></pre>
-      </div>
+      <section class="sub">
+        <nav class="tabs">
+          <button class="tab active" data-tab="sprites">🐱 角色與舞台</button>
+          <button class="tab" data-tab="log">📝 輸出紀錄</button>
+          <button class="tab" data-tab="code">🧩 程式碼</button>
+          <button class="tab" data-tab="data">📥 匯入資料</button>
+          <button id="btnClearLog" class="tab-tool" title="清除輸出紀錄">🧹</button>
+        </nav>
+        <!-- 角色區（和 Scratch 一樣）：選取的角色資訊＋所有角色縮圖＋舞台 -->
+        <div class="pane active" id="pane-sprites">
+          <div class="sp-info" id="sp-info"></div>
+          <div class="sp-row">
+            <div class="sp-list" id="sp-list"></div>
+            <div class="sp-stagecard" id="sp-stagecard"></div>
+          </div>
+        </div>
+        <div class="pane" id="pane-log">
+          <div id="log"></div>
+        </div>
+        <div class="pane" id="pane-code">
+          <div class="pane-tools"><button id="btnCopyCode" class="mini">📋 複製</button><span class="hint">積木翻譯成的 JavaScript，學程式的好教材</span></div>
+          <pre id="code"></pre>
+        </div>
+        <div class="pane" id="pane-data">
+          <div class="pane-tools">
+            <button id="btnImportCsv" class="mini">📥 匯入 CSV</button>
+            <span class="hint">匯入後用「資料表 → 匯入的 CSV 檔」積木取用</span>
+          </div>
+          <div id="imports"></div>
+        </div>
+      </section>
     </aside>
   </main>
+
+  <!-- 遊戲舞台（由結果預覽層放到預覽區） -->
+  <canvas id="stage" width="480" height="360" aria-label="遊戲舞台"></canvas>
 
   <!-- 第三方函式庫（已放在專案內，可離線使用） -->
   <script src="vendor/blockly/blockly_compressed.js"></script>
   <script src="vendor/blockly/blocks_compressed.js"></script>
   <script src="vendor/blockly/javascript_compressed.js"></script>
+  <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hant.js"></script>
-  <!-- 多行文字欄位外掛（Blockly 11 之後改為外掛） -->
   <script>window['Blockly.JavaScript'] = window.javascript;</script>
   <script src="vendor/blockly-plugins/field-multilineinput.js"></script>
   <script>if (window.registerFieldMultilineInput) registerFieldMultilineInput();</script>
   <script src="vendor/alasql/alasql.min.js"></script>
 
+  <script src="js/version.js"></script>
+  <script src="js/ui/ui.js"></script>
   <!-- 領域模型 -->
   <script src="js/domain/DataTable.js"></script>
   <script src="js/domain/Invoice.js"></script>
   <script src="js/domain/Stage.js"></script>
+  <script src="js/domain/Chart.js"></script>
+  <script src="js/domain/Quadruped.js"></script>
+  <script src="js/domain/Biped.js"></script>
   <!-- 外部連接層 -->
+  <script src="js/adapters/Platform.js"></script>
   <script src="js/adapters/DatabaseGateway.js"></script>
   <script src="js/adapters/SerialDevice.js"></script>
   <script src="js/adapters/GazeTracker.js"></script>
+  <script src="js/adapters/Oled.js"></script>
+  <script src="js/adapters/PiDevice.js"></script>
   <!-- 執行環境 -->
   <script src="js/runtime/Runtime.js"></script>
   <!-- 積木定義 -->
   <script src="js/blocks/BlockKit.js"></script>
   <script src="js/blocks/coreBlocks.js"></script>
   <script src="js/blocks/tableBlocks.js"></script>
+  <script src="js/blocks/chartBlocks.js"></script>
   <script src="js/blocks/databaseBlocks.js"></script>
   <script src="js/blocks/invoiceBlocks.js"></script>
   <script src="js/blocks/stageBlocks.js"></script>
   <script src="js/blocks/esp32Blocks.js"></script>
+  <script src="js/blocks/stageExtraBlocks.js"></script>
+  <script src="js/blocks/piBlocks.js"></script>
+  <script src="js/blocks/robotBlocks.js"></script>
+  <script src="js/blocks/micropython.js"></script>
   <!-- 介面 -->
+  <script src="js/ui/preview.js"></script>
+  <script src="js/ui/device.js"></script>
   <script src="js/ui/examples.js"></script>
+  <script src="js/ui/esp32Templates.js"></script>
+  <script src="js/ui/lessons.js"></script>
+  <script src="js/ui/guide.js"></script>
+  <script src="js/ui/desktop.js"></script>
   <script src="js/ui/app.js"></script>
 </body>
 </html>
